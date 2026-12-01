@@ -1,0 +1,135 @@
+// Transcript(블록) → 미연시 대본(한 번에 한 줄씩 보여 줄 단위). 순수 함수만 둔다.
+import type { Block, Run, Transcript } from "../shared/transcript";
+import { emotionOf, type Emotion } from "./emotion";
+
+export interface Speaker {
+  name: string;
+  imageUrl: string | null;
+  isUser: boolean;
+}
+
+export type Line =
+  | {
+      kind: "text";
+      id: string;
+      /** 묘사는 이름표 없이, 대사는 이름표와 함께 보여 준다. 서술 상자(narrator)는 화자가 없다. */
+      style: "narration" | "speech";
+      speaker: Speaker | null;
+      runs: Run[];
+      emotion: Emotion;
+    }
+  | { kind: "image"; id: string; url: string; tall: boolean }
+  | { kind: "unknown"; id: string; text: string };
+
+/** 세로/가로 비율이 이보다 크면 세로로 긴 이미지(웹툰 컷 등)로 보고 배경으로 쓰지 않는다. */
+export const TALL_RATIO = 1.5;
+
+export function toLines(transcript: Transcript): Line[] {
+  return transcript.blocks.flatMap(blockToLines);
+}
+
+function blockToLines(block: Block): Line[] {
+  switch (block.kind) {
+    case "image":
+      return [{ kind: "image", id: block.id, url: originalImage(block.url), tall: block.width > 0 && block.height / block.width > TALL_RATIO }];
+    case "unknown":
+      return [{ kind: "unknown", id: block.id, text: block.text }];
+    case "narrator":
+    case "character":
+    case "user": {
+      const speaker: Speaker | null =
+        block.kind === "narrator" ? null : { name: block.speaker, imageUrl: standingImage(block.avatarUrl), isUser: block.kind === "user" };
+      return block.paragraphs.flatMap((p, pi) =>
+        splitSentences(p.runs).map((runs, si): Line => {
+          const text = runs.map((r) => r.text).join("");
+          return {
+            kind: "text",
+            id: `${block.id}/${pi}/${si}`,
+            style: p.kind,
+            speaker,
+            runs,
+            emotion: p.kind === "speech" ? emotionOf(text) : "none",
+          };
+        }),
+      );
+    }
+  }
+}
+
+/**
+ * 스탠딩으로 쓸 이미지. 유저가 직접 만든 대화 프로필(user-plot-chat-profile-image)은 대개 사람 그림이 아니라
+ * "{{user}}" 글자 같은 기본 그림이라 실루엣(null)으로 대신한다(확정 의도 기능 요구 6).
+ * 제작자 프로필을 고른 유저는 캐릭터와 같은 형식의 주소라 그대로 쓴다.
+ */
+export function standingImage(avatarUrl: string | null): string | null {
+  if (!avatarUrl || avatarUrl.includes("/user-plot-chat-profile-image/")) return null;
+  return originalImage(avatarUrl);
+}
+
+/** 제타 이미지 주소의 크기 쿼리(?w=64 등)를 빼면 원본을 받는다(Docs/ZetaDom.md "이미지 주소"). */
+export function originalImage(url: string): string {
+  return url.split("?")[0] ?? url;
+}
+
+/** 한 줄로 보여 주기에 적당한 최대 글자 수. 문장이 이보다 길면 쉼표·공백에서 한 번 더 자른다. */
+const MAX_LINE = 90;
+
+/**
+ * 글자 묶음 목록을 문장 단위로 나눈다. 끝맺음 기호(. ! ? … ~)와 줄바꿈 뒤에서 자르고,
+ * 같은 기호가 이어지면(?!, ..., !!) 묶어서 한 번만 자른다. 강조(strong) 경계는 유지한다.
+ */
+export function splitSentences(runs: Run[]): Run[][] {
+  const sentences: Run[][] = [];
+  let current: Run[] = [];
+  let length = 0;
+
+  const push = (text: string, strong: boolean) => {
+    if (!text) return;
+    const last = current[current.length - 1];
+    if (last && last.strong === strong) last.text += text;
+    else current.push({ text, strong });
+    length += text.length;
+  };
+  const close = () => {
+    const trimmed = trim(current);
+    if (trimmed.length) sentences.push(trimmed);
+    current = [];
+    length = 0;
+  };
+
+  for (const run of runs) {
+    const chars = [...run.text];
+    let buffer = "";
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i]!;
+      const next = chars[i + 1];
+      if (ch === "\n") {
+        push(buffer, run.strong);
+        buffer = "";
+        close();
+        continue;
+      }
+      buffer += ch;
+      const ender = /[.!?…~]/.test(ch) && !(next && /[.!?…~]/.test(next));
+      const tooLong = length + buffer.length >= MAX_LINE && /[,\s]/.test(ch);
+      if (ender || tooLong) {
+        push(buffer, run.strong);
+        buffer = "";
+        // 문장 끝 뒤에 따옴표·괄호가 붙어 있으면 같은 문장에 넣는다.
+        while (i + 1 < chars.length && /["'」』)]/.test(chars[i + 1]!)) push(chars[++i]!, run.strong);
+        close();
+      }
+    }
+    push(buffer, run.strong);
+  }
+  close();
+  return sentences;
+}
+
+function trim(runs: Run[]): Run[] {
+  const out = runs.map((r) => ({ ...r }));
+  if (out[0]) out[0].text = out[0].text.trimStart();
+  const last = out[out.length - 1];
+  if (last) last.text = last.text.trimEnd();
+  return out.filter((r) => r.text.length > 0);
+}

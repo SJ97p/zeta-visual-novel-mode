@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# 생성 이미지 원본 PNG(장당 수 MB). 익스텐션에는 변환한 public/**/*.webp만 넣는다(배경: tools/convert_backgrounds.py).
+art/**/raw/

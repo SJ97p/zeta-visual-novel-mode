@@ -1,0 +1,640 @@
+/* 미연시 화면 스타일. Shadow DOM 안에만 적용되어 제타 페이지 스타일과 섞이지 않는다. */
+:host {
+  all: initial;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  overflow: hidden;
+  background: #0b0b10;
+  color: #fff;
+  font-family: "Pretendard Variable", Pretendard, "Noto Sans KR", system-ui, sans-serif;
+  user-select: none;
+  cursor: pointer;
+}
+.root[hidden] {
+  display: none;
+}
+
+/* ── 배경 ───────────────────────────── */
+.bg {
+  position: absolute;
+  inset: -40px;
+  background: radial-gradient(ellipse at 50% 30%, #2a2340 0%, #0b0b10 70%);
+  background-size: cover;
+  background-position: center;
+  filter: blur(14px) brightness(0.45);
+  transition: background-image 0.6s, filter 0.6s;
+}
+/* 장면 공용 배경: 장소가 보이게 약하게 흐리고, 스탠딩이 묻히지 않을 만큼만 어둡게 */
+.bg.sharp {
+  inset: -6px;
+  filter: blur(1.5px) brightness(0.72);
+}
+
+/* ── 스탠딩 ─────────────────────────── */
+.stage {
+  position: absolute;
+  inset: 0 0 0 0;
+  pointer-events: none;
+}
+.sprite {
+  position: absolute;
+  bottom: 0;
+  height: 86vh;
+  aspect-ratio: 3 / 4;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: left 0.45s ease, opacity 0.35s ease, filter 0.3s ease;
+}
+.sprite.on {
+  opacity: 1;
+}
+.sprite.center {
+  left: 50%;
+}
+.sprite.left {
+  left: 27%;
+}
+.sprite.right {
+  left: 73%;
+}
+.sprite.listening {
+  filter: brightness(0.5) saturate(0.7);
+}
+.sprite img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+.sprite img.silhouette {
+  object-fit: contain;
+  object-position: bottom center;
+}
+.sprite img[hidden] {
+  display: none;
+}
+/* 1차: 배경을 지우지 않고 가장자리를 흐려 배경에 녹이는 초상화 방식 */
+.sprite.portrait img {
+  -webkit-mask-image: radial-gradient(ellipse 50% 58% at 50% 42%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 58% at 50% 42%, #000 58%, transparent 100%);
+}
+
+/* ── CG(전체 화면 이미지) ───────────── */
+.cg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.85);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.cg.on {
+  opacity: 1;
+  pointer-events: auto;
+}
+.cg img {
+  max-width: 92vw;
+  max-height: 92vh;
+  border-radius: 6px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+.cg.tall {
+  align-items: flex-start;
+  overflow-y: auto;
+}
+.cg.tall img {
+  max-height: none;
+  width: min(60vw, 720px);
+  margin: 4vh 0;
+}
+
+/* ── 대사창 ─────────────────────────── */
+.box {
+  position: absolute;
+  left: 50%;
+  bottom: 3vh;
+  width: min(1100px, 92vw);
+  min-height: 24vh;
+  transform: translateX(-50%);
+  padding: 34px 40px 28px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(20, 18, 32, 0.82), rgba(10, 9, 18, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+.box[hidden] {
+  display: none;
+}
+.name {
+  position: absolute;
+  top: -18px;
+  left: 28px;
+  padding: 6px 18px;
+  border-radius: 8px;
+  background: #6b4dff;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.name.user {
+  background: #2f8f83;
+}
+.name:empty {
+  display: none;
+}
+.text {
+  font-size: 22px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.text.narration {
+  color: rgba(255, 255, 255, 0.68);
+  font-style: italic;
+}
+.text strong {
+  font-weight: 800;
+  color: #fff;
+}
+.text .unknown {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 16px;
+}
+.ch {
+  opacity: 0;
+  display: inline-block;
+  white-space: pre;
+}
+.ch.on {
+  opacity: 1;
+}
+/* 이미 보였던 글자를 다시 만들 때는 등장 애니메이션을 재생하지 않는다 */
+.ch.on.settled {
+  animation: none !important;
+}
+.next {
+  position: absolute;
+  right: 24px;
+  bottom: 16px;
+  font-size: 14px;
+  opacity: 0;
+  animation: blink 1s infinite;
+}
+.box.shown .next,
+.box.waiting .next {
+  opacity: 1;
+}
+.box.waiting .next::after {
+  content: "…";
+}
+.box.shown .next::after {
+  content: "▼";
+}
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* ── 감정 연출(src/script/emotion.ts 규칙과 짝) ── */
+.emo-pop .ch.on {
+  animation: pop 0.22s ease-out;
+}
+.emo-shake .ch.on {
+  animation: pop 0.22s ease-out;
+}
+.box.emo-shake,
+.box.emo-flash {
+  animation: shake 0.4s ease-in-out;
+}
+.flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+.flash.on {
+  animation: flash 0.35s ease-out;
+}
+.emo-wave .ch.on {
+  animation: wave 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 60ms);
+}
+@keyframes pop {
+  0% {
+    transform: scale(1.7);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(-50%);
+  }
+  20% {
+    transform: translateX(calc(-50% - 10px));
+  }
+  40% {
+    transform: translateX(calc(-50% + 9px));
+  }
+  60% {
+    transform: translateX(calc(-50% - 6px));
+  }
+  80% {
+    transform: translateX(calc(-50% + 4px));
+  }
+}
+@keyframes flash {
+  0% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes wave {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* ── 입력 ───────────────────────────── */
+.input {
+  position: absolute;
+  left: 50%;
+  bottom: 3vh;
+  width: min(1100px, 92vw);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(14, 12, 24, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  cursor: default;
+}
+.input[hidden] {
+  display: none;
+}
+.input textarea {
+  flex: 1;
+  min-height: 48px;
+  max-height: 30vh;
+  resize: none;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.5;
+  outline: none;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 15px;
+}
+button:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+button.primary {
+  background: #6b4dff;
+  border-color: #6b4dff;
+}
+button.on {
+  background: #6b4dff;
+}
+
+/* ── 선택지(추천 답변) ──────────────── */
+.choices {
+  position: absolute;
+  left: 50%;
+  top: 22vh;
+  width: min(760px, 86vw);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  cursor: default;
+}
+.choices[hidden] {
+  display: none;
+}
+.choice {
+  text-align: left;
+  padding: 16px 22px;
+  border-radius: 12px;
+  background: rgba(16, 14, 30, 0.9);
+  border: 1px solid rgba(160, 140, 255, 0.45);
+  font-size: 17px;
+  line-height: 1.6;
+}
+.choice:hover {
+  background: rgba(70, 50, 160, 0.9);
+}
+.choice em {
+  color: rgba(255, 255, 255, 0.65);
+}
+.choice.pending {
+  color: rgba(255, 255, 255, 0.45);
+  border-style: dashed;
+  background: linear-gradient(90deg, rgba(16, 14, 30, 0.9) 0%, rgba(60, 48, 120, 0.9) 50%, rgba(16, 14, 30, 0.9) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  cursor: default;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+.choices .hint {
+  text-align: center;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* ── 상단 조작 ──────────────────────── */
+.controls {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  display: flex;
+  gap: 8px;
+  cursor: default;
+}
+.controls button {
+  padding: 7px 12px;
+  font-size: 13px;
+  background: rgba(0, 0, 0, 0.45);
+}
+.controls button.on {
+  background: #6b4dff;
+}
+.title {
+  position: absolute;
+  top: 18px;
+  left: 20px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* ── 로딩 연출: 타이틀 카드 ─────────── */
+.titlecard {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  animation: fadein 0.8s ease;
+}
+.titlecard[hidden] {
+  display: none;
+}
+.titlecard .cover {
+  max-height: 58vh;
+  max-width: 60vw;
+  border-radius: 10px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+}
+.plot-title {
+  font-size: 34px;
+  font-weight: 800;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+  text-align: center;
+  max-width: 80vw;
+}
+.creator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.8);
+}
+.creator img {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.creator img[hidden] {
+  display: none;
+}
+.press {
+  margin-top: 8px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6);
+  animation: blink 1.4s infinite;
+}
+@keyframes fadein {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── 로딩 연출: 등장인물 카드 ───────── */
+.cast {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(1200px, 92vw);
+  height: min(78vh, 760px);
+  display: flex;
+  gap: 32px;
+  padding: 28px;
+  border-radius: 18px;
+  background: rgba(12, 10, 22, 0.82);
+  border: 1px solid rgba(160, 140, 255, 0.3);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.cast[hidden] {
+  display: none;
+}
+.cast.enter {
+  animation: castin 0.45s ease;
+}
+@keyframes castin {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 12px));
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+.cast-art {
+  flex: 0 0 42%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.cast-main {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 12px;
+}
+.cast-thumbs {
+  display: flex;
+  gap: 8px;
+}
+.cast-thumbs img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+}
+.cast-thumbs img:hover {
+  border-color: #a08cff;
+}
+.cast-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.cast-count {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: #a08cff;
+}
+.cast-name {
+  margin: 6px 0 18px;
+  font-size: 40px;
+  font-weight: 800;
+}
+.cast-desc {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 8px;
+  font-size: 17px;
+  line-height: 1.75;
+  color: rgba(255, 255, 255, 0.85);
+  cursor: default;
+}
+.cast-desc p {
+  margin: 0 0 6px;
+}
+.cast-next {
+  margin-top: 14px;
+  align-self: flex-end;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6);
+  animation: blink 1.4s infinite;
+}
+
+/* ── 짧은 로딩(타이틀 생략한 플롯) ──── */
+.loadingmsg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 18px;
+  color: rgba(255, 255, 255, 0.8);
+  animation: blink 1.4s infinite;
+}
+.loadingmsg[hidden] {
+  display: none;
+}
+
+/* ── 로딩 연출: 진행 상황·건너뛰기·시작 ── */
+.introbar {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: default;
+}
+.introbar[hidden] {
+  display: none;
+}
+.introbar .progress {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+}
+.introbar button {
+  padding: 7px 12px;
+  font-size: 13px;
+  background: rgba(0, 0, 0, 0.45);
+}
+.introbar button.primary {
+  background: #6b4dff;
+  animation: glow 1.6s ease-in-out infinite;
+}
+.introbar button[hidden] {
+  display: none;
+}
+@keyframes glow {
+  50% {
+    box-shadow: 0 0 18px rgba(140, 110, 255, 0.9);
+  }
+}
+
+/* ── 켜기 버튼(미연시 모드가 꺼져 있을 때) ── */
+.launcher {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147483646;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: #6b4dff;
+  border: 0;
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+}
+.launcher[hidden] {
+  display: none;
+}

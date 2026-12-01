@@ -1,0 +1,59 @@
+// 제타 대화 iframe(frame.pingpong.ai) 안에서 실행: 대화·추천·열린 창 상태를 읽어 바깥 페이지로 보내고,
+// 바깥 페이지의 명령을 제타 원래 UI 조작으로 바꾼다. 상태를 따로 들고 있지 않는다(원본은 제타 DOM).
+import { TOP_ORIGIN, unwrap, wrap, type FrameEvent, type TopCommand } from "../shared/protocol";
+import { isBlocked, openPluginPanel, pickSuggestion, readSuggestions, send, setSuggestionsOpen } from "./actions";
+import { readTranscript } from "./reader";
+
+function post(event: FrameEvent) {
+  window.parent.postMessage(wrap(event), TOP_ORIGIN);
+}
+
+// 같은 내용은 다시 보내지 않는다(스크롤·애니메이션으로 DOM만 바뀐 경우).
+const lastSent = new Map<FrameEvent["type"], string>();
+function postIfChanged(event: FrameEvent) {
+  const json = JSON.stringify(event);
+  if (lastSent.get(event.type) === json) return;
+  lastSent.set(event.type, json);
+  post(event);
+}
+
+function publish() {
+  postIfChanged({ type: "transcript", transcript: readTranscript(document) });
+  postIfChanged({ type: "suggestions", suggestions: readSuggestions(document) });
+  postIfChanged({ type: "blocked", blocked: isBlocked(document) });
+}
+
+let scheduled = false;
+new MutationObserver(() => {
+  if (scheduled) return;
+  scheduled = true;
+  requestAnimationFrame(() => {
+    scheduled = false;
+    publish();
+  });
+}).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class", "aria-hidden", "data-streaming-reply"] });
+
+window.addEventListener("message", (e) => {
+  const command = unwrap<TopCommand>(e, TOP_ORIGIN);
+  if (!command) return;
+  switch (command.type) {
+    case "hello":
+      lastSent.clear();
+      publish();
+      break;
+    case "send":
+      void send(document, command.text);
+      break;
+    case "setSuggestionsOpen":
+      setSuggestionsOpen(document, command.open);
+      break;
+    case "pickSuggestion":
+      void pickSuggestion(document, command.index);
+      break;
+    case "openPluginPanel":
+      openPluginPanel(document);
+      break;
+  }
+});
+
+publish();
