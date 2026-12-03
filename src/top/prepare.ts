@@ -1,24 +1,30 @@
 // 플롯 준비(캐시) 기록. "이 플롯의 어떤 이미지를 어떤 처리 방식으로 준비했는지"를 익스텐션 저장소에 남기고,
 // 기록에 없는 이미지(새로 생겼거나 바뀐 것)만 준비한다(Docs/Intent/VisualNovelMode.md 기능 요구 10).
-// 처리 방식 버전이 바뀌면 모든 이미지를 다시 준비한다.
+// 처리 방식(스탠딩 품질 모드·버전)이 바뀌면 모든 이미지를 다시 준비한다.
+import { getCutout, type StandingMode } from "./cutout";
 import { preload } from "./preload";
 
-/** 준비 처리 방식 버전. 2차에 누끼(배경 제거)를 붙이면 2로 올린다 → 모든 플롯이 한 번씩 전부 다시 준비된다. */
-export const PREP_VERSION = 1;
+/**
+ * 준비 처리 방식. 모드마다 다르고, 처리 내용을 바꾸면 숫자를 올린다 → 해당 모드의 모든 플롯이 한 번씩 다시 준비된다.
+ * 저사양(portrait): 이미지 받기·디코딩 / 고품질(cutout): + 캐릭터 대표 이미지 누끼.
+ */
+export function processKey(mode: StandingMode): string {
+  return mode === "cutout" ? "cutout-1" : "preload-1";
+}
 
 interface PrepRecord {
-  version: number;
+  version: string;
   images: string[];
 }
 
 const prepKey = (plotId: string) => `prep:${plotId}`;
 const skipTitleKey = (plotId: string) => `skipTitle:${plotId}`;
 
-/** 아직 준비하지 않은 이미지(기록에 없거나 처리 버전이 바뀐 것). 비어 있으면 준비할 것이 없다. */
-export async function missingImages(plotId: string, images: string[]): Promise<string[]> {
+/** 아직 준비하지 않은 이미지(기록에 없거나 처리 방식이 바뀐 것). 비어 있으면 준비할 것이 없다. */
+export async function missingImages(plotId: string, images: string[], mode: StandingMode): Promise<string[]> {
   try {
     const stored = (await chrome.storage.local.get(prepKey(plotId)))[prepKey(plotId)] as PrepRecord | undefined;
-    if (!stored || stored.version !== PREP_VERSION) return images;
+    if (!stored || stored.version !== processKey(mode)) return images;
     const done = new Set(stored.images);
     return images.filter((url) => !done.has(url));
   } catch {
@@ -39,24 +45,34 @@ export function isPreparing(plotId: string): boolean {
 }
 
 /**
- * todo만 준비하고, 끝나면 기록을 all(지금 플롯의 이미지 전부)로 갱신한다.
- * 기록에서 사라진 이미지(제작자가 지운 것)는 기록에서도 빠진다.
+ * todo를 받아 두고, 고품질 모드면 그중 standing(스탠딩에 쓰는 캐릭터 대표 이미지 = 대화 아바타와 같은 파일)에 든 것은
+ * 누끼까지 처리한다. 끝나면 기록을 all(지금 플롯의 이미지 전부)로 갱신한다. 기록에서 사라진 이미지(제작자가 지운 것)는 빠진다.
  */
-export function prepare(plotId: string, all: string[], todo: string[], onProgress: (p: Progress) => void): Promise<void> {
+export function prepare(
+  plotId: string,
+  all: string[],
+  todo: string[],
+  standing: string[],
+  mode: StandingMode,
+  onProgress: (p: Progress) => void,
+): Promise<void> {
   const existing = running.get(plotId);
   if (existing) return existing;
+  const cutouts = mode === "cutout" ? todo.filter((url) => standing.includes(url)) : [];
+  const total = todo.length + cutouts.length;
   let done = 0;
-  onProgress({ done, total: todo.length });
-  const job = Promise.all(
-    todo.map((url) =>
-      preload(url).then(() => {
-        done += 1;
-        onProgress({ done, total: todo.length });
-      }),
-    ),
-  )
+  const step = () => onProgress({ done: ++done, total });
+  onProgress({ done, total });
+  const job = Promise.all(todo.map((url) => preload(url).then(step)))
     .then(async () => {
-      const record: PrepRecord = { version: PREP_VERSION, images: all };
+      // 누끼는 offscreen 문서에서 한 장씩 처리된다. 실패한 장은 화면에서 초상화로 대신한다.
+      for (const url of cutouts) {
+        await getCutout(url);
+        step();
+      }
+    })
+    .then(async () => {
+      const record: PrepRecord = { version: processKey(mode), images: all };
       try {
         await chrome.storage.local.set({ [prepKey(plotId)]: record });
       } catch {

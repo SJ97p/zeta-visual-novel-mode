@@ -7,9 +7,10 @@ import { backgroundAt, placeImageName, type Background } from "../script/scene";
 import { stageAt } from "../script/stage";
 import { IntroSession } from "./intro";
 import { Overlay, type BackgroundView, type ChoicesView, type IntroView } from "./overlay";
-import { canonicalPlotId, clickStartChat, fetchPlotProfile, plotIdFromPath, profileImages, readPlotProfile, waitRoomPlotId, type PlotProfile } from "./plotProfile";
+import { canonicalPlotId, clickStartChat, fetchPlotProfile, findFollowButton, readRenderedPlugins, rememberChips, withRememberedChips, plotIdFromPath, profileImages, readPlotProfile, waitRoomPlotId, type PlotProfile } from "./plotProfile";
 import { preloadAll } from "./preload";
 import { isPreparing, isTitleSkipped, missingImages, prepare, setTitleSkipped } from "./prepare";
+import { loadStandingMode, saveStandingMode, standingMode } from "./cutout";
 
 const ENABLED_KEY = "zeta-vn-enabled";
 
@@ -114,7 +115,22 @@ const overlay = new Overlay({
     titleSkipped = !titleSkipped;
     void setTitleSkipped(intro.profile.plotId, titleSkipped);
   },
+  toggleFollow: () => {
+    // 제타의 실제 팔로우 버튼을 대신 누른다(유저가 타이틀 화면에서 직접 누른 경우에만 불린다).
+    if (page.kind === "profile") findFollowButton(document)?.click();
+  },
+  toggleStandingMode: () => {
+    const next = standingMode() === "cutout" ? "portrait" : "cutout";
+    void saveStandingMode(next).then(() => {
+      // 고품질로 바꾸면 처리 방식이 달라져 준비 기록이 맞지 않으므로, 지금 방의 플롯을 다시 준비한다(짧은 로딩 또는 연출).
+      if (page.kind === "room" && roomProfile && !intro) void startPreparation(roomProfile, "room");
+    });
+  },
 });
+
+/** 지금 대화방의 플롯 프로필(스탠딩 품질을 바꿨을 때 다시 준비하는 데 쓴다). */
+let roomProfile: PlotProfile | null = null;
+void loadStandingMode();
 
 /** 지금 연출 중인 플롯의 "다음부터 타이틀 표시하지 않기" 상태(화면 표시용). */
 let titleSkipped = false;
@@ -134,6 +150,7 @@ function launch() {
   if (page.kind === "room") void prepareRoom();
   if (page.kind === "profile") {
     const profile = readPlotProfile(document, page.plotId);
+    void rememberChips(profile);
     void startPreparation(profile, "profile").then((started) => {
       if (!started) clickStartChat(document);
     });
@@ -160,21 +177,24 @@ async function startPreparation(profile: PlotProfile, context: "room" | "profile
   preloadAll(images);
   // 같은 페이지에서 이미 준비 중(프로필에서 시작해 대화방으로 넘어온 경우 등)이면 대화방에서는 다시 틀지 않는다.
   if (context === "room" && isPreparing(plotId)) return false;
-  const todo = isPreparing(plotId) ? [] : await missingImages(plotId, images);
+  const mode = standingMode();
+  const todo = isPreparing(plotId) ? [] : await missingImages(plotId, images, mode);
   const skipped = await isTitleSkipped(plotId);
 
   const needsWork = todo.length > 0 || isPreparing(plotId);
-  let mode: "full" | "quick" | null;
-  if (context === "profile") mode = skipped ? (needsWork ? "quick" : null) : "full";
-  else mode = needsWork ? (skipped ? "quick" : "full") : null;
-  if (!mode) return false;
+  let show: "full" | "quick" | null;
+  if (context === "profile") show = skipped ? (needsWork ? "quick" : null) : "full";
+  else show = needsWork ? (skipped ? "quick" : "full") : null;
+  if (!show) return false;
 
-  const session = new IntroSession(profile, mode);
+  const session = new IntroSession(profile, show);
   session.player.setAuto(player.auto);
   intro = session;
   introContext = context;
   titleSkipped = skipped;
-  void prepare(plotId, images, todo, (p) => (session.progress = p)).then(() => (session.ready = true));
+  // 스탠딩에 쓰는 이미지 = 캐릭터마다 첫 이미지(대화 아바타와 같은 파일). 고품질이면 이것들만 누끼한다.
+  const standing = profile.characters.flatMap((c) => c.imageUrls.slice(0, 1));
+  void prepare(plotId, images, todo, standing, mode, (p) => (session.progress = p)).then(() => (session.ready = true));
   return true;
 }
 
@@ -183,9 +203,19 @@ async function prepareRoom(previousPlotId: string | null = null) {
   const path = page.kind === "room" ? page.path : "";
   const plotId = await waitRoomPlotId(previousPlotId);
   if (!plotId || page.kind !== "room" || page.path !== path) return;
-  const profile = await fetchPlotProfile(plotId);
+  const fetched = await fetchPlotProfile(plotId);
+  const profile = fetched && (await withRememberedChips(fetched));
+  // 받은 HTML에는 플러그인 칩 줄(아이콘)이 없다. 먼저 데이터 이름으로 보여 주고, 그려진 프로필에서 읽어 오면 바꾼다.
+  if (profile && !profile.plugins.some((c) => c.icon)) {
+    void readRenderedPlugins(plotId).then((plugins) => {
+      if (!plugins) return;
+      profile.plugins = plugins; // 로딩 연출이 같은 프로필 객체를 보고 있어 화면에 바로 반영된다
+      void rememberChips(profile);
+    });
+  }
   if (!profile || page.kind !== "room" || page.path !== path) return;
   plotCover = profile.coverUrl;
+  roomProfile = profile;
   if (enabled && !intro) await startPreparation(profile, "room");
 }
 
@@ -263,6 +293,7 @@ function roomView(visible: boolean) {
     stage: scene.stage,
     background: scene.background,
     choices,
+    standing: standingMode(),
   };
 }
 
@@ -276,14 +307,22 @@ function introView(session: IntroSession) {
           total: profile.characters.length,
           name: character.name,
           images: character.imageUrls,
-          description: character.description.map((p) => p.runs.map((r) => r.text).join("")),
+          description: character.description,
         }
       : null,
     showTitle: session.phase === "title",
     title: profile.title,
+    tagline: profile.tagline,
+    tags: profile.tags,
+    stats: profile.stats,
+    plugins: profile.plugins,
     coverUrl: profile.coverUrl,
     creatorName: profile.creator.name,
+    creatorHandle: profile.creator.handle,
+    creatorBadges: profile.creator.badges,
     creatorIcon: profile.creator.iconUrl,
+    // 팔로우는 플롯 프로필 화면에서 시작했을 때만(제타의 실제 팔로우 버튼이 그 화면에 있다).
+    follow: introContext === "profile" && page.kind === "profile" ? (findFollowButton(document)?.textContent?.trim() ?? null) : null,
     progressText: progress.total ? `이미지 준비 중 ${progress.done}/${progress.total}` : "준비 중…",
     ready: session.ready,
     loading: session.phase === "loading",
@@ -298,6 +337,7 @@ function introView(session: IntroSession) {
     stage: { mode: "empty" } as const,
     background: resolveBackground(backgroundAt(session.player.lines, session.player.index), profile.coverUrl),
     choices,
+    standing: standingMode(),
   };
 }
 
@@ -340,6 +380,7 @@ function checkPage() {
   player = new Player();
   transcript = null;
   plotCover = null;
+  roomProfile = null;
   resetSuggestions();
   command({ type: "hello" });
   void prepareRoom(canonicalAtEntry);

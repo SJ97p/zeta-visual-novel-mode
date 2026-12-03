@@ -6,6 +6,8 @@ import type { Paragraph, Run } from "../shared/transcript";
 import type { Line, Speaker } from "../script/lines";
 import type { Player } from "../script/player";
 import type { Stage } from "../script/stage";
+import { getCutout, type StandingMode } from "./cutout";
+import { sanitizeSvg, type Chip, type RichNode } from "./plotProfile";
 import css from "./overlay.css";
 import { preload } from "./preload";
 
@@ -25,15 +27,28 @@ export interface OverlayHandlers {
   startFromIntro(): void;
   /** "다음부터 타이틀 표시하지 않기" 켜고 끄기(이 플롯만). */
   toggleSkipTitle(): void;
+  /** 스탠딩 품질 바꾸기(저사양 ↔ 고품질). */
+  toggleStandingMode(): void;
+  /** 타이틀 화면의 팔로우 — 제타 팔로우 버튼을 대신 누른다. */
+  toggleFollow(): void;
 }
 
 /** 로딩 연출(기능 요구 10) 표시 상태. 연출 중이 아니면 null. */
 export interface IntroView {
   showTitle: boolean;
   title: string;
+  tagline: string;
+  tags: string[];
+  /** 배지 줄(언리밋·대화 수·댓글 등)과 플러그인 칩 줄. 아이콘은 제타 칩의 SVG. */
+  stats: Chip[];
+  plugins: Chip[];
   coverUrl: string | null;
   creatorName: string;
+  creatorHandle: string;
+  creatorBadges: string[];
   creatorIcon: string | null;
+  /** 팔로우 버튼 글("팔로우"/"팔로잉"). 제타 팔로우 버튼이 없으면(대화방에서 시작·로그아웃) null. */
+  follow: string | null;
   /** 예: "캐릭터 이미지 준비 중 2/4" */
   progressText: string;
   ready: boolean;
@@ -50,7 +65,8 @@ export interface CastView {
   total: number;
   name: string;
   images: string[];
-  description: string[];
+  /** 설명(서식 포함: 단락·인용 상자·굵게 등). */
+  description: RichNode[];
 }
 
 /** 선택지(추천 답변) 표시 상태. pending = 아직 생성 중이라 빈 카드로 보여 줄 칸 수. */
@@ -72,6 +88,8 @@ export interface OverlayView {
   stage: Stage;
   background: BackgroundView;
   choices: ChoicesView;
+  /** 스탠딩 품질: 저사양(초상화) / 고품질(누끼). */
+  standing: StandingMode;
 }
 
 /** 깔 배경. sharp = 장면 공용 배경(장소가 보이게 약하게 흐림), 아니면 CG·표지(강하게 흐림). url을 못 받으면 fallback. */
@@ -136,9 +154,20 @@ export class Overlay {
         <div class="cg"><img alt=""></div>
         <div class="titlecard" hidden>
           <img class="cover" alt="">
-          <div class="plot-title"></div>
-          <div class="creator"><img alt=""><span></span></div>
-          <div class="press">클릭해서 시작</div>
+          <div class="title-info">
+            <div class="plot-title"></div>
+            <div class="tagline"></div>
+            <div class="tags"></div>
+            <div class="chips stats"></div>
+            <div class="chips plugin-chips"></div>
+            <div class="creator">
+              <img alt="">
+              <div class="creator-text"><span class="creator-name"></span><span class="creator-handle"></span></div>
+              <span class="creator-badges"></span>
+              <button class="follow" hidden></button>
+            </div>
+            <div class="press">클릭해서 시작</div>
+          </div>
         </div>
         <div class="loadingmsg" hidden></div>
         <div class="cast" hidden>
@@ -159,6 +188,7 @@ export class Overlay {
         </div>
         <div class="controls">
           <button class="auto">Auto</button>
+          <button class="standing" title="저사양: 그림 가장자리만 흐리게 / 고품질: 캐릭터 누끼(처음에 처리 시간이 걸림)"></button>
           <button class="plugins">플러그인</button>
           <button class="exit">원래 화면</button>
         </div>
@@ -203,6 +233,10 @@ export class Overlay {
     for (const el of [this.input, this.choices, $(".controls"), $(".introbar")]) el.addEventListener("click", (e) => e.stopPropagation());
     $(".skip").addEventListener("click", () => this.handlers.skipIntro());
     $(".skiptitle").addEventListener("click", () => this.handlers.toggleSkipTitle());
+    $(".follow").addEventListener("click", (e) => {
+      e.stopPropagation(); // 타이틀 진행 클릭으로 번지지 않게
+      this.handlers.toggleFollow();
+    });
     // 썸네일을 누르면 큰 그림만 바꾼다(다음 인물로 넘어가지 않게 진행 클릭을 막는다).
     $(".cast-thumbs").addEventListener("click", (e) => {
       const thumb = (e.target as HTMLElement).closest<HTMLImageElement>("img");
@@ -215,7 +249,8 @@ export class Overlay {
 
     this.launcher.addEventListener("click", () => this.handlers.launch());
     $(".exit").addEventListener("click", () => this.handlers.exit());
-    $(".plugins").addEventListener("click", () => this.handlers.openPlugins());
+    $(".controls .plugins").addEventListener("click", () => this.handlers.openPlugins());
+    $(".standing").addEventListener("click", () => this.handlers.toggleStandingMode());
     this.autoButton.addEventListener("click", () => this.handlers.setAuto(!this.autoButton.classList.contains("on")));
     $(".suggest").addEventListener("click", () => this.handlers.toggleSuggestions());
     $(".star").addEventListener("click", () => this.insertAtCursor("*"));
@@ -273,9 +308,11 @@ export class Overlay {
     const line = intro && (intro.showTitle || intro.cast || intro.loading || player.phase === "input") ? null : player.current;
     setText(this.titleEl, view.title);
     toggle(this.autoButton, "on", player.auto);
-    setHidden(this.$(".plugins"), !!intro);
+    setText(this.$(".standing"), view.standing === "cutout" ? "스탠딩: 고품질" : "스탠딩: 저사양");
+    toggle(this.$(".standing"), "on", view.standing === "cutout");
+    setHidden(this.$(".controls .plugins"), !!intro);
     this.renderBackground(view.background);
-    this.renderStage(intro?.showTitle ? { mode: "empty" } : view.stage);
+    this.renderStage(intro?.showTitle ? { mode: "empty" } : view.stage, view.standing);
     this.renderCg(line);
     this.renderIntro(intro);
 
@@ -306,11 +343,24 @@ export class Overlay {
     setHidden($(".skiptitle"), intro.loading);
     toggle($(".skiptitle"), "on", intro.titleSkipped);
     setText($(".skiptitle"), intro.titleSkipped ? "✓ 다음부터 타이틀 표시하지 않음" : "다음부터 타이틀 표시하지 않기");
-    const key = JSON.stringify([intro.title, intro.coverUrl, intro.creatorName, intro.creatorIcon]);
+    // 팔로우 상태는 제타 버튼을 따라 바뀌므로 매번 맞춘다(바뀔 때만 DOM을 건드림).
+    const follow = $<HTMLButtonElement>(".follow");
+    setHidden(follow, intro.follow === null);
+    if (intro.follow !== null) {
+      setText(follow, intro.follow);
+      toggle(follow, "on", intro.follow.startsWith("팔로잉"));
+    }
+    const key = JSON.stringify([intro.title, intro.tagline, intro.tags, intro.stats, intro.plugins, intro.coverUrl, intro.creatorName, intro.creatorHandle, intro.creatorBadges, intro.creatorIcon]);
     if (key === this.introKey) return;
     this.introKey = key;
     setText($(".plot-title"), intro.title);
-    setText($(".creator span"), intro.creatorName);
+    setText($(".tagline"), intro.tagline);
+    fillPills($(".tags"), intro.tags.map((text) => ({ text, icon: null })), "tag");
+    fillPills($(".chips.stats"), intro.stats, "chip", (c) => (c.text === "언리밋" ? "chip unlimit" : "chip"));
+    fillPills($(".plugin-chips"), intro.plugins, "chip");
+    setText($(".creator-name"), intro.creatorName);
+    setText($(".creator-handle"), intro.creatorHandle);
+    setText($(".creator-badges"), intro.creatorBadges.join(" · "));
     setImage($<HTMLImageElement>(".creator img"), intro.creatorIcon);
     setImage($<HTMLImageElement>(".titlecard .cover"), intro.coverUrl);
   }
@@ -330,13 +380,7 @@ export class Overlay {
     setText($(".cast-count"), `등장인물 ${cast.index + 1} / ${cast.total}`);
     setText($(".cast-name"), cast.name);
     const desc = $(".cast-desc");
-    desc.replaceChildren(
-      ...cast.description.map((line) => {
-        const p = document.createElement("p");
-        p.textContent = line;
-        return p;
-      }),
-    );
+    desc.replaceChildren(...buildRich(cast.description));
     desc.scrollTop = 0;
     setImage($<HTMLImageElement>(".cast-main"), cast.images[0] ?? null);
     $(".cast-thumbs").replaceChildren(
@@ -369,14 +413,14 @@ export class Overlay {
     });
   }
 
-  private renderStage(stage: Stage) {
+  private renderStage(stage: Stage, standing: StandingMode) {
     const want: Record<Slot, { speaker: Speaker; listening: boolean } | null> = { left: null, center: null, right: null };
     if (stage.mode === "center") want.center = { speaker: stage.speaker, listening: false };
     if (stage.mode === "pair") {
       want.left = { speaker: stage.left, listening: stage.active !== "left" };
       want.right = { speaker: stage.right, listening: stage.active !== "right" };
     }
-    for (const slot of SLOTS) this.sprites[slot].show(want[slot]);
+    for (const slot of SLOTS) this.sprites[slot].show(want[slot], standing);
   }
 
   private renderCg(line: Line | null) {
@@ -454,37 +498,46 @@ class SpriteSlot {
     this.silhouette.alt = "";
     this.silhouette.src = SILHOUETTE_URL;
     this.el.append(this.img, this.silhouette);
-    this.useSilhouette(true);
+    this.useSilhouette();
   }
 
-  show(want: { speaker: Speaker; listening: boolean } | null) {
+  show(want: { speaker: Speaker; listening: boolean } | null, standing: StandingMode) {
     toggle(this.el, "on", !!want);
     toggle(this.el, "listening", !!want?.listening);
     if (!want) return;
     const { speaker } = want;
-    const key = `${speaker.name}|${speaker.imageUrl}`;
+    const key = `${speaker.name}|${speaker.imageUrl}|${standing}`;
     if (key === this.key) return;
     this.key = key;
     const url = speaker.imageUrl;
     if (!url) {
-      this.useSilhouette(true);
+      this.useSilhouette();
       return;
     }
-    // 미리 받아 둔 이미지면 바로, 아니면 다 받은 뒤 바꾼다(그동안 이전 그림 유지).
-    void preload(url).then((ok) => {
+    // 고품질이면 누끼 결과(준비 단계에서 만들어 둔 것은 바로 온다), 실패하면 초상화. 받는 동안 이전 그림 유지.
+    const source = standing === "cutout" ? getCutout(url).then((cut) => cut ?? preload(url).then((ok) => (ok ? url : null))) : preload(url).then((ok) => (ok ? url : null));
+    void source.then((src) => {
       if (this.key !== key) return;
-      if (ok) {
-        this.img.alt = speaker.name;
-        this.img.src = url;
-      }
-      this.useSilhouette(!ok);
+      if (!src) return this.useSilhouette();
+      this.img.alt = speaker.name;
+      this.img.src = src;
+      this.useImage(src !== url ? "cutout" : "portrait");
     });
   }
 
-  private useSilhouette(on: boolean) {
-    this.img.hidden = on;
-    this.silhouette.hidden = !on;
-    toggle(this.el, "portrait", !on);
+  private useSilhouette() {
+    this.img.hidden = true;
+    this.silhouette.hidden = false;
+    toggle(this.el, "portrait", false);
+    toggle(this.el, "cutout", false);
+  }
+
+  /** portrait = 원본 그림 가장자리를 흐린 초상화, cutout = 누끼(배경 투명, 아래 맞춤). */
+  private useImage(kind: "portrait" | "cutout") {
+    this.img.hidden = false;
+    this.silhouette.hidden = true;
+    toggle(this.el, "portrait", kind === "portrait");
+    toggle(this.el, "cutout", kind === "cutout");
   }
 }
 
@@ -595,6 +648,31 @@ function appendParagraphs(parent: HTMLElement, paragraphs: Paragraph[]) {
     }
     parent.append(el, " ");
   }
+}
+
+/** 서식 나무 → 요소. 허용 태그(RichTag)만 새로 만들고 글자는 텍스트로만 넣는다(페이지 HTML을 그대로 쓰지 않음). */
+function buildRich(nodes: RichNode[]): Node[] {
+  return nodes.map((node) => {
+    if (typeof node === "string") return document.createTextNode(node);
+    const el = document.createElement(node.tag === "h" ? "h4" : node.tag); // 제목은 크기 구분 없이 h4 하나로
+    el.append(...buildRich(node.children));
+    return el;
+  });
+}
+
+/** 작은 둥근 상자들로 채운다(해시태그·배지·플러그인 칩). 아이콘은 정리(sanitizeSvg)한 SVG만 넣는다. 비어 있으면 줄을 숨긴다. */
+function fillPills(row: HTMLElement, items: Chip[], className: string, classOf?: (item: Chip) => string) {
+  row.hidden = items.length === 0;
+  row.replaceChildren(
+    ...items.map((item) => {
+      const pill = document.createElement("span");
+      pill.className = classOf?.(item) ?? className;
+      const icon = item.icon ? sanitizeSvg(item.icon) : null;
+      if (icon) pill.append(icon);
+      pill.append(item.text);
+      return pill;
+    }),
+  );
 }
 
 /** 미리 받아 둔 이미지를 넣는다. 주소가 없으면 숨긴다. */

@@ -74,9 +74,14 @@
   object-fit: cover;
   object-position: top center;
 }
-.sprite img.silhouette {
+.sprite img.silhouette,
+.sprite.cutout img {
   object-fit: contain;
   object-position: bottom center;
+}
+/* 누끼 스탠딩은 칸보다 넓게 써서 원본 구도(정사각형 등)를 살린다 */
+.sprite.cutout {
+  aspect-ratio: 1 / 1;
 }
 .sprite img[hidden] {
   display: none;
@@ -410,50 +415,137 @@ button.on {
 }
 
 /* ── 로딩 연출: 타이틀 카드 ─────────── */
+/* 왼쪽 표지, 오른쪽 정보(제타 플롯 프로필 머리 부분과 같은 순서) */
 .titlecard {
   position: absolute;
   inset: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
+  gap: 48px;
+  padding: 0 6vw;
   animation: fadein 0.8s ease;
 }
 .titlecard[hidden] {
   display: none;
 }
 .titlecard .cover {
-  max-height: 58vh;
-  max-width: 60vw;
-  border-radius: 10px;
+  max-height: 72vh;
+  max-width: 38vw;
+  border-radius: 12px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
 }
+.title-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 560px;
+  min-width: 0;
+}
 .plot-title {
-  font-size: 34px;
+  font-size: 40px;
   font-weight: 800;
+  line-height: 1.25;
   text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
-  text-align: center;
-  max-width: 80vw;
+}
+.tagline {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  color: rgba(255, 255, 255, 0.92);
+}
+.tagline:empty {
+  display: none;
+}
+.tags,
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tags[hidden],
+.chips[hidden] {
+  display: none;
+}
+.tag {
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.55);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(60, 60, 70, 0.85);
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+}
+/* 제타 칩 아이콘(SVG). 색은 글자색을 따른다(currentColor). */
+.chip svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.chip.unlimit {
+  background: linear-gradient(90deg, #5b6cff, #8a5bff);
+  color: #fff;
+  font-weight: 700;
 }
 .creator {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 16px;
-  color: rgba(255, 255, 255, 0.8);
+  margin-top: 10px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 .creator img {
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   object-fit: cover;
 }
 .creator img[hidden] {
   display: none;
 }
+.creator-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.creator-name {
+  font-size: 16px;
+  font-weight: 700;
+}
+.creator-handle {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.5);
+}
+.creator-badges {
+  font-size: 12px;
+  color: #a08cff;
+}
+.creator-badges:empty {
+  display: none;
+}
+.follow {
+  margin-left: 6px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 0;
+  background: #6b4dff;
+  font-weight: 700;
+}
+.follow.on {
+  background: rgba(255, 255, 255, 0.12);
+}
+.follow[hidden] {
+  display: none;
+}
 .press {
-  margin-top: 8px;
+  margin-top: 14px;
   font-size: 14px;
   color: rgba(255, 255, 255, 0.6);
   animation: blink 1.4s infinite;
@@ -559,8 +651,57 @@ button.on {
   color: rgba(255, 255, 255, 0.85);
   cursor: default;
 }
+/* 제타 캐릭터 설명 서식(단락·인용 상자·굵게)을 비슷하게 */
+.cast-desc {
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
 .cast-desc p {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
+}
+.cast-desc blockquote {
+  margin: 6px 0 12px;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid rgba(255, 255, 255, 0.2);
+}
+.cast-desc strong {
+  font-weight: 700;
+  color: #fff;
+}
+.cast-desc ul,
+.cast-desc ol {
+  margin: 4px 0 8px;
+  padding-left: 22px;
+  white-space: normal; /* 목록 사이 줄바꿈 글자가 빈 줄로 보이지 않게(제타와 같음) */
+}
+.cast-desc h4 {
+  margin: 10px 0 4px;
+  font-size: 19px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.92);
+}
+.cast-desc hr {
+  margin: 10px 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+.cast-desc pre {
+  margin: 4px 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  white-space: pre-wrap;
+  font-size: 15px;
+}
+.cast-desc code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.cast-desc pre code {
+  padding: 0;
+  background: none;
 }
 .cast-next {
   margin-top: 14px;

@@ -1,9 +1,16 @@
 {
   "manifest_version": 3,
   "name": "Zeta 미연시 모드",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "제타 대화를 화면 전체를 쓰는 미연시(비주얼 노벨) 연출로 바꿉니다.",
-  "permissions": ["storage"],
+  "permissions": ["storage", "offscreen"],
+  "host_permissions": ["https://image.zeta-ai.io/*"],
+  "background": { "service_worker": "background.js" },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "cross_origin_embedder_policy": { "value": "require-corp" },
+  "cross_origin_opener_policy": { "value": "same-origin" },
   "web_accessible_resources": [{ "resources": ["backgrounds/*.webp", "sprites/*.webp"], "matches": ["https://zeta-ai.io/*"] }],
   "content_scripts": [
     {
