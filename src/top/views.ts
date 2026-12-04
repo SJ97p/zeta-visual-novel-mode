@@ -1,5 +1,7 @@
 // 상태 → 화면 상태(OverlayView) 조립. 읽기만 하고 상태를 바꾸지 않는다.
 import { backgroundAt, placeImageName, type Background } from "../script/scene";
+import type { Line } from "../script/lines";
+import type { BacklogEntry, BacklogView } from "./backlog";
 import type { StandingMode } from "./cutout";
 import type { IntroSession } from "./intro";
 import type { BackgroundView, ChoicesView, OverlayView } from "./overlay";
@@ -24,8 +26,39 @@ export function roomView(room: RoomSession, visible: boolean, launcher: string |
     background,
     choices: room.suggestions.view,
     episodes: room.episodes.view,
+    backlog: room.backlogOpen ? backlogView(room) : null,
     standing,
   };
+}
+
+/** 백로그 한 줄의 글 최대 길이. 넘으면 말줄임표. */
+const ENTRY_TEXT_MAX = 120;
+
+/** 재생기 대본 → 백로그 목록. 한 말풍선·서술 상자의 여러 문장을 한 줄로 모은다. */
+export function backlogView(room: RoomSession): BacklogView {
+  const { lines, index: current } = room.player;
+  const entries: (BacklogEntry & { block: string })[] = [];
+  lines.forEach((line, i) => {
+    const block = line.kind === "text" ? line.block : line.id;
+    const last = entries[entries.length - 1];
+    if (last && last.block === block) {
+      last.text += " " + lineText(line);
+      last.current ||= i === current;
+      return;
+    }
+    const speaker = line.kind === "text" ? line.speaker : null;
+    entries.push({ block, index: i, speaker: speaker?.name ?? null, text: lineText(line), isUser: !!speaker?.isUser, current: i === current });
+  });
+  return {
+    entries: entries.map(({ block: _, text, ...e }) => ({ ...e, text: text.length > ENTRY_TEXT_MAX ? text.slice(0, ENTRY_TEXT_MAX) + "…" : text })),
+    canLoadMore: !room.transcript?.atStart,
+    loading: room.loadingHistory !== "none",
+  };
+}
+
+function lineText(line: Line): string {
+  if (line.kind === "text") return line.runs.map((r) => r.text).join("");
+  return line.kind === "image" ? "[그림]" : line.text;
 }
 
 export interface IntroExtras {
@@ -75,6 +108,7 @@ export function introView(session: IntroSession, extras: IntroExtras): OverlayVi
     background: resolveBackground(backgroundAt(session.player.lines, session.player.index), profile.coverUrl),
     choices: extras.choices,
     episodes: null,
+    backlog: null,
     standing: extras.standing,
   };
 }

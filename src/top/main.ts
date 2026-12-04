@@ -62,6 +62,9 @@ const overlay = new Overlay({
     // 제타의 실제 팔로우 버튼을 대신 누른다(유저가 타이틀 화면에서 직접 누른 경우에만 불린다).
     if (page.kind === "profile") findFollowButton(document)?.click();
   },
+  setBacklogOpen: (open) => room.setBacklogOpen(open),
+  loadOlder: (all) => room.loadOlder(all),
+  jumpTo: (index) => room.jumpTo(index),
   toggleStandingMode: () => {
     const next = standingMode() === "cutout" ? "portrait" : "cutout";
     void saveStandingMode(next).then(() => {
@@ -96,7 +99,10 @@ function readEnabled(): boolean {
 /** 켜기 버튼. 대화방에서는 미연시 모드를 켜고, 플롯 프로필에서는 "미연시로 시작"(타이틀 연출 후 대화 시작). */
 function launch() {
   setEnabled(true);
-  if (page.kind === "room") void prepareRoom(room);
+  if (page.kind === "room") {
+    room.startAtLatest(); // 제타 목록을 맨 아래로 내리고 마지막 내 말 다음부터(스크롤 위치와 상관없이)
+    void prepareRoom(room);
+  }
   if (page.kind === "profile") {
     const profile = readPlotProfile(document, page.plotId);
     void rememberChips(profile);
@@ -173,6 +179,10 @@ window.addEventListener(
   "keydown",
   (e) => {
     if (!overlay.acceptsKeys) return;
+    if (e.key === "Escape" && room.backlogOpen) {
+      room.setBacklogOpen(false);
+      return;
+    }
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       e.stopPropagation();

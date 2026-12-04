@@ -180,6 +180,19 @@ describe("Player", () => {
     expect(p.waitingForSend).toBe(false);
   });
 
+  it("jumpTo: 고른 줄부터 다시 재생하고, 끝까지 가면 입력 차례로 돌아온다", () => {
+    const p = new Player();
+    p.update(t([said("1", "하나", "처음."), said("2", "JR", "응.", true), said("3", "하나", "끝.")]));
+    expect(p.index).toBe(2);
+    p.jumpTo(0);
+    expect(p.index).toBe(0);
+    expect(p.phase).toBe("typing");
+    for (let i = 0; i < 6; i++) p.advance();
+    expect(p.phase).toBe("input");
+    p.jumpTo(99); // 범위 밖은 무시
+    expect(p.phase).toBe("input");
+  });
+
   it("입력 차례에서 유저가 보낸 줄이 생기면 그 줄부터 재생한다", () => {
     const p = new Player();
     p.update(t([said("1", "하나", "안녕.")]));

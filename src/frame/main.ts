@@ -3,7 +3,9 @@
 import { TOP_ORIGIN, unwrap, wrap, type FrameEvent, type TopCommand } from "../shared/protocol";
 import { isBlocked, pickSuggestion, readSuggestions, send, setSuggestionsOpen } from "./actions";
 import { canChooseEpisode, closeEpisodes, openEpisodes, startEpisode } from "./episodes";
-import { readTranscript } from "./reader";
+import { History } from "./history";
+import { readRows, readTranscript } from "./reader";
+import { loadOlder, scrollToLatest } from "./scroll";
 
 function post(event: FrameEvent) {
   window.parent.postMessage(wrap(event), TOP_ORIGIN);
@@ -18,8 +20,11 @@ function postIfChanged(event: FrameEvent) {
   post(event);
 }
 
+/** 이번 접속에서 본 대화 행(가상 스크롤로 사라진 것 포함). */
+const history = new History();
+
 function publish() {
-  const transcript = readTranscript(document);
+  const transcript = { ...readTranscript(document, history.update(readRows(document))), atStart: history.atStart };
   // 대본보다 먼저 보낸다: 바깥 페이지가 오프닝을 재생하기 전에 에피소드를 고를지 알아야 한다.
   postIfChanged({ type: "episodeChoice", available: canChooseEpisode(document, transcript) });
   postIfChanged({ type: "transcript", transcript });
@@ -59,12 +64,25 @@ window.addEventListener("message", (e) => {
       break;
     case "startEpisode":
       void startEpisode(document, command.index).then((ok) => {
+        if (ok) history.clear(); // 오프닝이 통째로 바뀌었다
         publish(); // 바뀐 오프닝을 먼저 보내고 알린다
         post({ type: "episodeStarted", ok });
       });
       break;
     case "closeEpisodes":
       closeEpisodes(document);
+      break;
+    case "scrollToLatest":
+      void scrollToLatest(document).then(() => {
+        publish(); // 최신 행을 먼저 보내고 알린다
+        post({ type: "atLatest" });
+      });
+      break;
+    case "loadOlder":
+      void loadOlder(document, command.all).then(() => {
+        publish();
+        post({ type: "historyLoaded" });
+      });
       break;
   }
 });

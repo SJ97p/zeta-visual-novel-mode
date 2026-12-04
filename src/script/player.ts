@@ -91,6 +91,13 @@ export class Player {
     else this.settleAtEnd();
   }
 
+  /** 백로그에서 고른 줄부터 다시 재생한다(끝까지 가면 평소처럼 대기·입력 차례). */
+  jumpTo(index: number) {
+    if (index < 0 || index >= this.lines.length) return;
+    this.lostId = null;
+    this.enter(index);
+  }
+
   /** 유저가 메시지(또는 추천)를 보냈다. 답이 올 때까지 입력창 대신 대기 표시를 보여 준다. */
   expectReply() {
     this.awaitingReply = true;

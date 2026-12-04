@@ -19,6 +19,7 @@ const noop = () => {};
 const handlers: OverlayHandlers = {
   advance: noop, send: noop, toggleSuggestions: noop, pickSuggestion: noop, pickEpisode: vi.fn(), setAuto: noop,
   launch: noop, exit: noop, skipIntro: noop, startFromIntro: noop, toggleSkipTitle: noop, toggleStandingMode: noop, toggleFollow: noop,
+  setBacklogOpen: noop, loadOlder: vi.fn(), jumpTo: vi.fn(),
 };
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 3h18v18H3z"/></svg>`;
@@ -46,7 +47,7 @@ function view(overrides: Partial<OverlayView> = {}): OverlayView {
   return {
     launcher: null, visible: true, intro, title: "", player: new Player(), stage: { mode: "empty" },
     background: { url: null, sharp: false, fallback: null }, choices: { visible: false, items: [], pending: 0, remaining: null, label: "무료" },
-    episodes: null, standing: "portrait", ...overrides,
+    episodes: null, backlog: null, standing: "portrait", ...overrides,
   };
 }
 
@@ -100,6 +101,29 @@ describe("Overlay 입력 차례", () => {
     expect(root.querySelector<HTMLElement>(".input")!.hidden).toBe(false);
     expect(root.querySelector<HTMLElement>(".box")!.hidden).toBe(false);
     expect(root.querySelector(".text")!.textContent).toBe("은채가 고개를 끄덕인다.");
+  });
+});
+
+describe("Overlay 백로그", () => {
+  it("목록을 그리고, 줄을 누르면 그 줄 번호로 jumpTo를 부른다. 첫 대화까지 불러왔으면 더 불러오기를 숨긴다", () => {
+    const overlay = new Overlay(handlers);
+    const backlog = {
+      entries: [
+        { index: 0, speaker: "은채", text: "처음.", isUser: false, current: false },
+        { index: 2, speaker: "JR", text: "응.", isUser: true, current: true },
+      ],
+      canLoadMore: false,
+      loading: false,
+    };
+    overlay.render(view({ intro: null, backlog }));
+    const roots = document.querySelectorAll("zeta-vn-root");
+    const root = roots[roots.length - 1]!.shadowRoot!;
+    const entries = root.querySelectorAll<HTMLElement>(".backlog .entry");
+    expect([...entries].map((e) => e.textContent)).toEqual(["은채처음.", "JR응."]);
+    expect(entries[1]!.classList.contains("current")).toBe(true);
+    expect(root.querySelector<HTMLElement>(".backlog-more")!.hidden).toBe(true);
+    entries[0]!.click();
+    expect(handlers.jumpTo).toHaveBeenCalledWith(0);
   });
 });
 

@@ -3,13 +3,28 @@ import type { Block, Paragraph, Run, Transcript } from "../shared/transcript";
 import { parseMarkdown } from "../shared/markdown";
 import { SEL } from "./selectors";
 
-export function readTranscript(doc: Document): Transcript {
+/** 대화 목록 행 하나를 읽은 것. index = data-index(대화 안 위치, 스크롤해도 바뀌지 않음 — Docs/ZetaDom.md). */
+export interface Row {
+  index: number;
+  key: string;
+  blocks: Block[];
+}
+
+/** 지금 그려진 행들(가상 스크롤이라 화면 근처 15개 안팎). data-index 순서. */
+export function readRows(doc: Document): Row[] {
   const log = doc.querySelector(SEL.messageLog);
   const items = log ? [...log.querySelectorAll<HTMLElement>(SEL.messageItem)] : [];
-  // 가상 스크롤이라 DOM 순서가 아니라 data-index(클수록 최신)로 정렬한다.
-  items.sort((a, b) => indexOf(a) - indexOf(b));
+  return items
+    .map((item) => {
+      const key = item.dataset.key ?? "";
+      return { index: indexOf(item), key, blocks: key === SEL.firstGuideKey ? [] : readItem(item, key) };
+    })
+    .sort((a, b) => a.index - b.index);
+}
 
-  const blocks = items.flatMap((item) => readItem(item, item.dataset.key ?? ""));
+/** 행들(기본: 지금 그려진 행) → 대본. 생성 중인 답변이 행 바깥에 있으면 맨 뒤에 붙인다. */
+export function readTranscript(doc: Document, rows: Row[] = readRows(doc)): Transcript {
+  const blocks = rows.flatMap((r) => r.blocks);
   // 생성 중인 답변 컨테이너가 행(local-reply-N) 안이면 위에서 함께 읽히고, 행 바깥에 그려졌으면 가장 최신으로 보고 맨 뒤에 붙인다.
   const streaming = [...doc.querySelectorAll<HTMLElement>(SEL.streamingReply)].filter((el) => !el.closest(SEL.messageItem));
   streaming.forEach((el, i) => blocks.push(...readItem(el, `streaming-${i}`)));

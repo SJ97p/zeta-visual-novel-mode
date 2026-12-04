@@ -36,7 +36,11 @@ export type FrameEvent =
   /** openEpisodes 답. current = 지금 골라져 있는 에피소드(모르면 -1). 못 읽었으면 items가 빈 배열. */
   | { type: "episodes"; items: Episode[]; current: number }
   /** startEpisode 답. ok = 시작하기를 눌렀고 오프닝이 바뀌었다. */
-  | { type: "episodeStarted"; ok: boolean };
+  | { type: "episodeStarted"; ok: boolean }
+  /** scrollToLatest 답: 대화 목록을 맨 아래로 내렸고 최신 대본을 보냈다. */
+  | { type: "atLatest" }
+  /** loadOlder 답: 앞 대화를 불러왔고(맨 아래로 돌아옴) 늘어난 대본을 보냈다. */
+  | { type: "historyLoaded" };
 
 /** top → frame */
 export type TopCommand =
@@ -48,7 +52,11 @@ export type TopCommand =
   /** 에피소드 창을 열고 목록을 보내 달라(창은 열어 둔다). */
   | { type: "openEpisodes" }
   | { type: "startEpisode"; index: number }
-  | { type: "closeEpisodes" };
+  | { type: "closeEpisodes" }
+  /** 대화 목록을 맨 아래(최신)로 내린다. 미연시를 켤 때 시작점을 정하기 전에. */
+  | { type: "scrollToLatest" }
+  /** 위로 스크롤해 앞 대화를 불러온다. all = 첫 대화까지. */
+  | { type: "loadOlder"; all: boolean };
 
 type Envelope<T> = { channel: typeof CHANNEL; payload: T };
 

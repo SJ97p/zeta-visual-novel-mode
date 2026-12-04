@@ -26,6 +26,12 @@ export class RoomSession {
   /** 이 방 플롯의 프로필(받은 뒤 채운다). 표지는 기본 배경, 스탠딩 품질을 바꿨을 때 다시 준비하는 데 쓴다. */
   profile: PlotProfile | null = null;
   readonly suggestions = new SuggestionState((open) => this.command({ type: "setSuggestionsOpen", open }));
+  /** 백로그(지난 대사 목록) 창이 열려 있다. 열려 있는 동안 재생은 멈춘다. */
+  backlogOpen = false;
+  /** 앞 대화를 불러오는 중: older = 더 불러오기, start = 처음부터(다 불러오면 맨 앞에서 재생). */
+  loadingHistory: "none" | "older" | "start" = "none";
+  /** 대화 목록을 맨 아래로 내려 달라고 했고 아직 답이 없다. 답이 오면 마지막 내 말 다음부터 다시 재생한다. */
+  private awaitingLatest = false;
   readonly episodes = new EpisodeFlow(
     (cmd) => this.command(cmd),
     () => this.restartPlayer(),
@@ -53,6 +59,7 @@ export class RoomSession {
       // 새 방에서 iframe의 첫 소식: 이제 명령을 보낼 수 있으니, 바뀌지 않아 안 온 상태(추천·막힘 등)까지 모두 보내 달라고 한다.
       this.frameReady = true;
       this.command({ type: "hello" });
+      this.startAtLatest();
     }
     if (event.type === "transcript") {
       this.transcript = event.transcript;
@@ -67,6 +74,12 @@ export class RoomSession {
       debugLog(`막힘 ${event.blocked}`);
       // 보낸 메시지가 아직 대화에 안 들어왔는데 제타 창(결제·피스 안내 등)이 떴다 = 전송이 막혔다.
       if (this.blocked && this.player.waitingForSend) this.player.failSend();
+    } else if (event.type === "atLatest") {
+      if (this.awaitingLatest) this.restartPlayer();
+      this.awaitingLatest = false;
+    } else if (event.type === "historyLoaded") {
+      if (this.loadingHistory === "start") this.jumpTo(0);
+      this.loadingHistory = "none";
     } else {
       this.episodes.receive(event);
     }
@@ -83,13 +96,39 @@ export class RoomSession {
   }
 
   advance() {
-    if (!this.episodes.choosing) this.player.advance();
+    if (!this.episodes.choosing && !this.backlogOpen) this.player.advance();
+  }
+
+  /**
+   * 미연시를 켤 때(새 방에 들어왔을 때 포함): 제타 대화 목록을 맨 아래로 내린 뒤 마지막 내 말 다음부터 다시 재생한다.
+   * 목록이 위로 스크롤돼 있으면 그려진 말이 옛것이라 시작점이 틀어지기 때문이다(기능 요구 13).
+   */
+  startAtLatest() {
+    this.awaitingLatest = true;
+    this.command({ type: "scrollToLatest" });
+  }
+
+  setBacklogOpen(open: boolean) {
+    this.backlogOpen = open;
+  }
+
+  /** 앞 대화 불러오기. all = 첫 대화까지 불러온 뒤 맨 앞에서 재생. 불러오는 중에는 다시 보내지 않는다. */
+  loadOlder(all: boolean) {
+    if (this.loadingHistory !== "none") return;
+    this.loadingHistory = all ? "start" : "older";
+    this.command({ type: "loadOlder", all });
+  }
+
+  /** 백로그에서 고른 줄부터 재생하고 백로그를 닫는다. */
+  jumpTo(index: number) {
+    this.player.jumpTo(index);
+    this.backlogOpen = false;
   }
 
   /** 미연시 대화 화면이 보이는 동안 매 프레임. 대화 시작 전이면 먼저 에피소드를 묻는다. */
   tick(dt: number) {
     this.episodes.maybeAsk();
-    if (!this.episodes.choosing) this.player.tick(dt);
+    if (!this.episodes.choosing && !this.backlogOpen) this.player.tick(dt);
   }
 
   /** 배치·배경. 보는 줄이 바뀔 때만 다시 계산한다(매 프레임 계산하지 않음). */

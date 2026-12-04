@@ -1010,3 +1010,82 @@ button.on {
 .launcher[hidden] {
   display: none;
 }
+
+/* ── 백로그(지난 대화) ─────────────────────────────────────── */
+.backlog {
+  position: absolute;
+  inset: 60px 8vw 4vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px 12px;
+  border-radius: 14px;
+  background: rgba(14, 11, 26, 0.93);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  cursor: default;
+}
+.backlog[hidden] {
+  display: none;
+}
+.backlog-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.backlog-title {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 700;
+}
+.backlog-head button {
+  padding: 6px 12px;
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.backlog-head button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.backlog-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.backlog .entry {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.86);
+  background: transparent;
+  border: none;
+}
+.backlog .entry:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.backlog .entry.user {
+  color: #cdbfff;
+}
+.backlog .entry.current {
+  background: rgba(107, 77, 255, 0.28);
+}
+.backlog .entry-name {
+  flex: none;
+  min-width: 4.5em;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.6);
+}
+.backlog-hint {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+  text-align: center;
+}

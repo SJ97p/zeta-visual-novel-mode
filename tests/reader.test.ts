@@ -136,6 +136,12 @@ describe("readTranscript", () => {
     expect(t.blocks).toEqual([{ kind: "unknown", id: "message-MESSAGE-99", text: "퀘스트가 갱신되었어요" }]);
   });
 
+  it("맨 앞 안내 행(first-guide)은 대사로 읽지 않는다", () => {
+    const guide = `<div data-index="0" data-key="first-guide"><p>답변은 모두 AI가 생성한 내용이에요</p></div>`;
+    const t = readTranscript(doc(guide + item(1, character("하나", "<p>안녕.</p>"))));
+    expect(t.blocks.map((b) => b.kind)).toEqual(["character"]);
+  });
+
   it("첫 장면의 프로필 선택 화면은 대사로 읽지 않는다", () => {
     const t = readTranscript(doc(item(1, `<div><h2>프로필을 선택하세요</h2><button>선택</button></div>`)));
     expect(t.blocks).toEqual([]);

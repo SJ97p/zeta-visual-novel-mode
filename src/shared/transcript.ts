@@ -28,8 +28,10 @@ export type Block =
 
 export interface Transcript {
   roomTitle: string;
-  /** 오래된 것 → 최신 순서. 가상 스크롤 때문에 화면 근처 메시지만 들어 있다. */
+  /** 오래된 것 → 최신 순서. 지금 그려진 말 + iframe이 이번 접속에서 본 말(가상 스크롤로 사라져도 남긴다 — frame/history.ts). */
   blocks: Block[];
   /** AI 답변 생성 중이면 true. 마지막 블록이 아직 채워지는 중일 수 있다. */
   generating: boolean;
+  /** 첫 대화까지 들어 있으면 true(백로그에서 더 불러올 것이 없다). 모르면 생략. */
+  atStart?: boolean;
 }

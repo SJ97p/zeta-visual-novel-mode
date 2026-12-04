@@ -9,6 +9,8 @@ export const SEL = {
    * 그래서 키 앞부분이 아니라 "data-index와 data-key가 있는 행"으로 찾는다.
    */
   messageItem: "[data-index][data-key]",
+  /** 대화 목록 맨 앞 행(AI 생성 안내)의 data-key. 대사가 아니고, 이 행이 보이면 첫 대화까지 온 것이다. */
+  firstGuideKey: "first-guide",
   activeSlide: ".swiper-slide-active",
   /** 말풍선·서술 상자의 본문. 블록 하나에 하나씩 있다. */
   chatBody: ".chat",

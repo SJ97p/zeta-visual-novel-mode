@@ -7,6 +7,7 @@ import type { Block, Paragraph, Run } from "../shared/transcript";
 import type { Line, Speaker } from "../script/lines";
 import type { Player } from "../script/player";
 import type { Stage } from "../script/stage";
+import { BacklogPanel, type BacklogView } from "./backlog";
 import { getCutout, type StandingMode } from "./cutout";
 import { sanitizeSvg, type Chip, type RichNode } from "./plotProfile";
 import css from "./overlay.css";
@@ -33,6 +34,10 @@ export interface OverlayHandlers {
   toggleStandingMode(): void;
   /** 타이틀 화면의 팔로우 — 제타 팔로우 버튼을 대신 누른다. */
   toggleFollow(): void;
+  /** 백로그 열기·닫기, 앞 대화 불러오기(all = 처음부터), 고른 줄부터 재생. */
+  setBacklogOpen(open: boolean): void;
+  loadOlder(all: boolean): void;
+  jumpTo(index: number): void;
 }
 
 /** 로딩 연출(기능 요구 10) 표시 상태. 연출 중이 아니면 null. */
@@ -100,6 +105,8 @@ export interface OverlayView {
   choices: ChoicesView;
   /** 에피소드 고르는 중이면 대사창·입력 대신 이 선택지를 보여 준다. */
   episodes: EpisodesView | null;
+  /** 백로그를 열었으면 그 목록. */
+  backlog: BacklogView | null;
   /** 스탠딩 품질: 저사양(초상화) / 고품질(누끼). */
   standing: StandingMode;
 }
@@ -136,6 +143,8 @@ export class Overlay {
   private autoButton: HTMLButtonElement;
   private titleEl: HTMLElement;
   private launcher: HTMLButtonElement;
+  private backlog: BacklogPanel;
+  private historyButton: HTMLButtonElement;
 
   private shownLineId = "";
   private bgKey = "";
@@ -184,6 +193,16 @@ export class Overlay {
           <div class="hint"></div>
         </div>
         <div class="cg"><img alt=""></div>
+        <div class="backlog" hidden>
+          <div class="backlog-head">
+            <span class="backlog-title">지난 대화</span>
+            <button class="backlog-more">더 불러오기</button>
+            <button class="backlog-start">처음부터</button>
+            <button class="backlog-close">닫기</button>
+          </div>
+          <div class="backlog-list"></div>
+          <div class="backlog-hint">누른 곳부터 다시 재생합니다</div>
+        </div>
         <div class="titlecard" hidden>
           <img class="cover" alt="">
           <div class="title-info">
@@ -219,6 +238,7 @@ export class Overlay {
           <button class="primary start" hidden>준비 완료 · 시작하기</button>
         </div>
         <div class="controls">
+          <button class="history" title="지난 대화 보기 — 누른 곳부터 다시 재생">기록</button>
           <button class="auto">Auto</button>
           <button class="standing" title="저사양: 그림 가장자리만 흐리게 / 고품질: 캐릭터 누끼(처음에 처리 시간이 걸림)"></button>
           <button class="exit">원래 화면</button>
@@ -244,6 +264,12 @@ export class Overlay {
     this.autoButton = $(".auto");
     this.titleEl = $(".title");
     this.launcher = $(".launcher");
+    this.historyButton = $(".history");
+    this.backlog = new BacklogPanel($(".backlog"), {
+      close: () => this.handlers.setBacklogOpen(false),
+      loadOlder: (all) => this.handlers.loadOlder(all),
+      jumpTo: (index) => this.handlers.jumpTo(index),
+    });
 
     for (let i = 0; i < CHOICE_CARDS; i++) {
       const card = document.createElement("button");
@@ -280,6 +306,7 @@ export class Overlay {
 
     this.launcher.addEventListener("click", () => this.handlers.launch());
     $(".exit").addEventListener("click", () => this.handlers.exit());
+    this.historyButton.addEventListener("click", () => this.handlers.setBacklogOpen(!this.historyButton.classList.contains("on")));
     $(".standing").addEventListener("click", () => this.handlers.toggleStandingMode());
     this.autoButton.addEventListener("click", () => this.handlers.setAuto(!this.autoButton.classList.contains("on")));
     $(".suggest").addEventListener("click", () => this.handlers.toggleSuggestions());
@@ -409,6 +436,11 @@ export class Overlay {
     this.renderCg(line);
     this.renderIntro(intro);
     this.renderEpisodes(episodes);
+    // 백로그는 대화 화면에서만(연출·에피소드 고르기 중에는 버튼도 숨긴다).
+    const backlog = intro || episodes ? null : view.backlog;
+    this.backlog.render(backlog);
+    setHidden(this.historyButton, !!intro || !!episodes);
+    toggle(this.historyButton, "on", !!backlog);
 
     // 연출 중에는 입력 차례가 없다(소개 끝 = 준비 완료/시작 대기).
     const inputTurn = !intro && !episodes && player.phase === "input";
