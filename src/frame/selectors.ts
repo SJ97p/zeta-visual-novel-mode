@@ -3,7 +3,12 @@
 export const SEL = {
   roomTitle: '[data-testid="chat-header-profile"]',
   messageLog: '[role="log"][aria-label="Chat messages"]',
-  messageItem: '[data-key^="message-"]',
+  /**
+   * 대화 목록(가상 스크롤)의 행 하나. 키 형식이 상태마다 다르다:
+   * 저장된 말 message-…, 보낸 직후 아직 저장 전인 내 말 pending-user-message, 이번 접속에서 받은 답 local-reply-N.
+   * 그래서 키 앞부분이 아니라 "data-index와 data-key가 있는 행"으로 찾는다.
+   */
+  messageItem: "[data-index][data-key]",
   activeSlide: ".swiper-slide-active",
   /** 말풍선·서술 상자의 본문. 블록 하나에 하나씩 있다. */
   chatBody: ".chat",
@@ -20,12 +25,21 @@ export const SEL = {
   composerText: 'textarea[name="message"]',
   sendButton: '[data-testid="chat-send-button"]',
   suggestButton: 'button[aria-label="Suggested replies"]',
-  /** `+` 버튼. 없으면(최근 플러그인 바로가기가 자리를 차지한 경우 등) 같은 자리의 버튼을 쓴다. */
-  pluginButton: '[data-testid="action-panel-open-button"]',
-  pluginButtonFallback: '[data-testid="action-panel-button"] button',
   suggestionPanel: '[data-testid="bottom-panel-slot"]',
   suggestionItem: '[data-testid="bottom-panel-slot"] .swiper-slide-active button',
   portal: "#portal-container",
+  /** 첫 장면의 대화 프로필 선택 화면 제목(글자로 찾는다 — 전용 속성을 아직 확인하지 못함). */
+  profileSelectTitle: "프로필을 선택하세요",
   /** 포털에 항상 있는 크기 0 레이어. 이것 말고 다른 자식이 있으면 무언가 열린 상태. */
   portalIdleLayer: '[data-testid="action-panel-pop-layer"]',
+
+  /** 첫 장면 아래 "에피소드 변경" 버튼(글자로 찾는다 — 전용 속성 미확인). 에피소드가 여럿인 플롯에만 있다. */
+  episodeButtonText: "에피소드 변경",
+  episodeDialog: '[role="dialog"][aria-label="에피소드 전체 보기"]',
+  /** 에피소드 카드 하나. aria-label = 제목. 가로 스크롤 줄에 나란히 있다. */
+  episodeCard: "article[aria-label]",
+  episodeSubtitle: "header p",
+  episodeClose: 'button[aria-label="Close intro selection"]',
+  /** 맨 아래 "<제목>로 시작하기" 버튼. 보이는 카드에 따라 글이 바뀐다. */
+  episodeStartSuffix: "로 시작하기",
 } as const;

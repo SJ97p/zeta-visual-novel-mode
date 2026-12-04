@@ -23,19 +23,20 @@
 }
 
 /* ── 배경 ───────────────────────────── */
+/* 미연시처럼 배경은 선명하게. 표지·대화 속 이미지(인물이 그려진 그림이 많음)만 살짝 흐리고 어둡게 해 스탠딩과 겹쳐 보이지 않게 한다. */
 .bg {
   position: absolute;
-  inset: -40px;
+  inset: -8px;
   background: radial-gradient(ellipse at 50% 30%, #2a2340 0%, #0b0b10 70%);
   background-size: cover;
   background-position: center;
-  filter: blur(14px) brightness(0.45);
+  filter: blur(3px) brightness(0.62);
   transition: background-image 0.6s, filter 0.6s;
 }
-/* 장면 공용 배경: 장소가 보이게 약하게 흐리고, 스탠딩이 묻히지 않을 만큼만 어둡게 */
+/* 장면 공용 배경: 그대로 선명하게 */
 .bg.sharp {
-  inset: -6px;
-  filter: blur(1.5px) brightness(0.72);
+  inset: 0;
+  filter: brightness(0.95);
 }
 
 /* ── 스탠딩 ─────────────────────────── */
@@ -43,12 +44,18 @@
   position: absolute;
   inset: 0 0 0 0;
   pointer-events: none;
+  --sprite-height: 66vh; /* 스탠딩 크기·위치 조정은 이 두 값만 바꾼다(아래 .sprite 설명 참고) */
+  --sprite-top: 14vh;
 }
+/*
+ * 미연시 배치. 제타 캐릭터 이미지는 대부분 가슴 위까지만 있는 상반신(정사각형)이라 전신 기준으로 키우면 얼굴이 화면을 덮는다.
+ * 상반신 기준: 머리 위에 약간 여백을 두고, 그림 아래 끝(잘린 선)은 대사창(화면 아래 약 30%) 뒤로 들어가게 한다.
+ */
 .sprite {
   position: absolute;
-  bottom: 0;
-  height: 86vh;
-  aspect-ratio: 3 / 4;
+  top: var(--sprite-top);
+  height: var(--sprite-height);
+  aspect-ratio: 1 / 1; /* 제작자 이미지는 대부분 정사각형 — 잘리지 않게 칸도 정사각형 */
   transform: translateX(-50%);
   opacity: 0;
   transition: left 0.45s ease, opacity 0.35s ease, filter 0.3s ease;
@@ -60,10 +67,10 @@
   left: 50%;
 }
 .sprite.left {
-  left: 27%;
+  left: 28%;
 }
 .sprite.right {
-  left: 73%;
+  left: 72%;
 }
 .sprite.listening {
   filter: brightness(0.5) saturate(0.7);
@@ -77,19 +84,15 @@
 .sprite img.silhouette,
 .sprite.cutout img {
   object-fit: contain;
-  object-position: bottom center;
-}
-/* 누끼 스탠딩은 칸보다 넓게 써서 원본 구도(정사각형 등)를 살린다 */
-.sprite.cutout {
-  aspect-ratio: 1 / 1;
+  object-position: top center;
 }
 .sprite img[hidden] {
   display: none;
 }
 /* 1차: 배경을 지우지 않고 가장자리를 흐려 배경에 녹이는 초상화 방식 */
 .sprite.portrait img {
-  -webkit-mask-image: radial-gradient(ellipse 50% 58% at 50% 42%, #000 58%, transparent 100%);
-  mask-image: radial-gradient(ellipse 50% 58% at 50% 42%, #000 58%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 48% 62% at 50% 40%, #000 62%, transparent 100%);
+  mask-image: radial-gradient(ellipse 48% 62% at 50% 40%, #000 62%, transparent 100%);
 }
 
 /* ── CG(전체 화면 이미지) ───────────── */
@@ -125,18 +128,21 @@
 }
 
 /* ── 대사창 ─────────────────────────── */
+/* 미연시 대사창: 화면 폭 거의 전체, 반투명해서 뒤의 인물 몸이 비쳐 보인다 */
 .box {
   position: absolute;
   left: 50%;
-  bottom: 3vh;
-  width: min(1100px, 92vw);
-  min-height: 24vh;
+  bottom: 2vh;
+  width: 96vw;
+  min-height: 28vh;
   transform: translateX(-50%);
-  padding: 34px 40px 28px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, rgba(20, 18, 32, 0.82), rgba(10, 9, 18, 0.92));
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  padding: 40px 6vw 28px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(34, 26, 58, 0.62), rgba(18, 14, 32, 0.78));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
 }
 .box[hidden] {
   display: none;
@@ -144,7 +150,7 @@
 .name {
   position: absolute;
   top: -18px;
-  left: 28px;
+  left: 5vw;
   padding: 6px 18px;
   border-radius: 8px;
   background: #6b4dff;
@@ -189,7 +195,8 @@
 .ch.on.settled {
   animation: none !important;
 }
-.next {
+/* 대사창의 진행 표시(▼). 에피소드 넘기기 버튼(.nav.next)과 이름이 같아 대사창 안으로 한정한다. */
+.box .next {
   position: absolute;
   right: 24px;
   bottom: 16px;
@@ -283,19 +290,21 @@
 }
 
 /* ── 입력 ───────────────────────────── */
+/* 제타 입력 바와 같은 모양: 둥근 알약형 어두운 바, 왼쪽 번개 칩, 오른쪽 별표·둥근 보라 전송 */
 .input {
   position: absolute;
   left: 50%;
-  bottom: 3vh;
-  width: min(1100px, 92vw);
+  bottom: 4vh;
+  width: min(960px, 86vw);
   transform: translateX(-50%);
   display: flex;
-  gap: 10px;
-  align-items: flex-end;
-  padding: 14px;
-  border-radius: 14px;
-  background: rgba(14, 12, 24, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  gap: 6px;
+  align-items: center;
+  padding: 8px 8px 8px 10px;
+  border-radius: 28px;
+  background: rgba(32, 32, 36, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
   cursor: default;
 }
 .input[hidden] {
@@ -303,18 +312,64 @@
 }
 .input textarea {
   flex: 1;
-  min-height: 48px;
+  min-height: 40px;
   max-height: 30vh;
   resize: none;
-  padding: 12px 14px;
+  padding: 9px 8px;
   border: 0;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.06);
+  background: transparent;
   color: #fff;
   font: inherit;
-  font-size: 18px;
-  line-height: 1.5;
+  font-size: 17px;
+  line-height: 1.4;
   outline: none;
+}
+.input textarea::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+.input button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  flex: none;
+}
+.input button svg {
+  width: 16px;
+  height: 16px;
+}
+.input .suggest {
+  gap: 4px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.input .star {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.75);
+}
+.input .star:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+.input .send {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: #6b4dff;
+  color: #fff;
+}
+.input .send:hover {
+  background: #7d62ff;
 }
 button {
   font: inherit;
@@ -349,7 +404,8 @@ button.on {
   gap: 14px;
   cursor: default;
 }
-.choices[hidden] {
+.choices[hidden],
+.episodes[hidden] {
   display: none;
 }
 .choice {
@@ -383,10 +439,186 @@ button.on {
     background-position: -100% 0;
   }
 }
-.choices .hint {
-  text-align: center;
+/* ── 에피소드 고르기(제타 "에피소드 변경" 창처럼 좌우로 넘기는 카드) ── */
+.episodes {
+  --card-width: min(440px, 82vw);
+  position: absolute;
+  inset: 4vh 0 3vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  cursor: default;
+}
+.episodes.busy .episode-start {
+  pointer-events: none;
+  opacity: 0.5;
+}
+.episodes .question {
+  font-size: 22px;
+  font-weight: 700;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+.episodes .carousel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+/* 카드 한 장 크기의 창. 나머지 카드는 옆에 숨어 있다. */
+.episodes .viewport {
+  width: var(--card-width);
+  height: 100%;
+  overflow: hidden;
+  touch-action: pan-y; /* 세로는 카드 안 스크롤, 가로는 스와이프로 받는다 */
+  border-radius: 16px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+.episodes .track {
+  display: flex;
+  height: 100%;
+  transition: transform 0.35s ease;
+}
+.episodes .track.dragging {
+  transition: none;
+  user-select: none;
+}
+.episodes .nav {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(16, 14, 30, 0.8);
+  font-size: 28px;
+  line-height: 1;
+}
+.episodes .nav:disabled {
+  visibility: hidden;
+}
+.episodes .dots {
+  display: flex;
+  gap: 8px;
+}
+.episodes .dots[hidden] {
+  display: none;
+}
+.episodes .dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+}
+.episodes .dot.on {
+  background: #fff;
+}
+.episode {
+  flex: 0 0 100%;
+  display: flex;
+  flex-direction: column;
+  background: rgba(22, 20, 34, 0.96);
+}
+.episode-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.episode-body header {
+  text-align: center;
+  padding: 28px 8px 8px;
+  white-space: normal;
+}
+.episode-body h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+.episode-body header p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.7);
+}
+.ep-image {
+  width: 100%;
+  border-radius: 12px;
+}
+.ep-narration {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
   color: rgba(255, 255, 255, 0.6);
+}
+.ep-narration > em,
+.ep-bubble > em,
+.ep-bubble > span {
+  display: block;
+}
+.ep-line {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding-right: 40px;
+}
+.ep-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.ep-name {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+  margin-bottom: 4px;
+}
+.ep-bubble {
+  padding: 8px 12px;
+  border-radius: 4px 14px 14px 14px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.ep-bubble em {
+  color: rgba(255, 255, 255, 0.7);
+}
+.episode-start {
+  margin: 12px 14px 14px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #6b4dff;
+  font-weight: 700;
+  font-size: 15px;
+}
+/* 배경 위에 떠 있는 작은 안내 글(방 제목·남은 추천·준비 중). 밝은 배경에서도 읽히게 어두운 반투명 알약에 담는다. */
+.title,
+.choices .hint,
+.episodes .hint,
+.introbar .progress {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(10, 8, 20, 0.62);
+  backdrop-filter: blur(6px);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 13px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.title:empty,
+.choices .hint:empty,
+.episodes .hint:empty,
+.introbar .progress:empty {
+  display: none;
+}
+.choices .hint,
+.episodes .hint {
+  align-self: center;
+  text-align: center;
 }
 
 /* ── 상단 조작 ──────────────────────── */
@@ -408,10 +640,12 @@ button.on {
 }
 .title {
   position: absolute;
-  top: 18px;
-  left: 20px;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.6);
+  top: 14px;
+  left: 16px;
+  max-width: 40vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ── 로딩 연출: 타이틀 카드 ─────────── */
@@ -739,10 +973,7 @@ button.on {
 .introbar[hidden] {
   display: none;
 }
-.introbar .progress {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.75);
-}
+
 .introbar button {
   padding: 7px 12px;
   font-size: 13px;

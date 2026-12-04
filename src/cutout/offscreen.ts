@@ -6,34 +6,41 @@ import { fitBox, MODEL_SIZE, refineMask } from "./mask";
 
 /** 결과 캐시 이름. 후처리 방식을 바꾸면 숫자를 올린다(이전 결과를 쓰지 않게). */
 const CACHE_NAME = "cutout-v1";
-const MODEL_URL = chrome.runtime.getURL("models/isnetis-int8.onnx");
 
-ort.env.wasm.wasmPaths = { wasm: chrome.runtime.getURL("ort/ort-wasm-simd-threaded.wasm") };
-// 교차 출처 격리(manifest의 COOP/COEP)가 되면 여러 스레드, 아니면 한 스레드.
-ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+/**
+ * onnxruntime은 여러 스레드로 돌 때 이 파일을 보조 작업자(Worker)에서도 다시 불러온다.
+ * 작업자에는 익스텐션 API(chrome)가 없으므로, 아래 준비는 offscreen 문서 자신에서만 한다.
+ */
+const inDocument = typeof document !== "undefined" && typeof chrome !== "undefined" && !!chrome.runtime?.id;
 
 let session: Promise<ort.InferenceSession> | null = null;
 function getSession(): Promise<ort.InferenceSession> {
-  session ??= ort.InferenceSession.create(MODEL_URL, { executionProviders: ["wasm"] });
+  session ??= ort.InferenceSession.create(chrome.runtime.getURL("models/isnetis-int8.onnx"), { executionProviders: ["wasm"] });
   return session;
 }
 
 /** 모델은 한 번에 한 장씩 돌린다(메모리·CPU 보호). */
 let queue: Promise<unknown> = Promise.resolve();
 
-chrome.runtime.onMessage.addListener((msg: OffscreenCutoutRequest, _sender, sendResponse: (r: CutoutResponse) => void) => {
-  if (msg?.target !== "offscreen" || msg.type !== "cutout") return;
-  const job = queue.then(() => cutout(msg.url));
-  queue = job.catch(() => undefined);
-  job.then(
-    (dataUrl) => sendResponse({ dataUrl }),
-    (err) => {
-      console.warn("[zeta-vn] cutout failed", msg.url, err);
-      sendResponse({ dataUrl: null });
-    },
-  );
-  return true; // 비동기 응답
-});
+if (inDocument) {
+  ort.env.wasm.wasmPaths = { wasm: chrome.runtime.getURL("ort/ort-wasm-simd-threaded.wasm") };
+  // 교차 출처 격리(manifest의 COOP/COEP)가 되면 여러 스레드, 아니면 한 스레드.
+  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+
+  chrome.runtime.onMessage.addListener((msg: OffscreenCutoutRequest, _sender, sendResponse: (r: CutoutResponse) => void) => {
+    if (msg?.target !== "offscreen" || msg.type !== "cutout") return;
+    const job = queue.then(() => cutout(msg.url));
+    queue = job.catch(() => undefined);
+    job.then(
+      (dataUrl) => sendResponse({ dataUrl }),
+      (err) => {
+        console.warn("[zeta-vn] cutout failed", msg.url, err);
+        sendResponse({ dataUrl: null });
+      },
+    );
+    return true; // 비동기 응답
+  });
+}
 
 async function cutout(url: string): Promise<string> {
   const cache = await caches.open(CACHE_NAME);

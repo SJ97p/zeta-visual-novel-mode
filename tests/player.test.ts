@@ -108,6 +108,78 @@ describe("Player", () => {
     expect(p.waitingForSend).toBe(false);
   });
 
+  it("가상 스크롤로 오래된 내 말이 목록에서 빠져도(개수가 그대로여도) 새 내 말이 들어오면 전송된 것으로 본다", () => {
+    const p = new Player();
+    p.update(t([said("1", "JR", "처음 한 말.", true), said("2", "은채", "그렇군요.")]));
+    p.advance();
+    p.advance();
+    p.expectReply();
+    // 오래된 내 말(1)은 빠지고 새 내 말(3)이 들어옴 → 내 말 개수는 1개 그대로
+    p.update(t([said("2", "은채", "그렇군요."), said("3", "JR", "네… 아무말도…", true)]));
+    expect(p.waitingForSend).toBe(false);
+    p.tick(9_000);
+    expect(p.takeSendFailure()).toBe(false); // 보냈던 글을 입력창에 되돌리지 않는다
+  });
+
+  it("답변이 생성 중 임시 칸에서 정식 메시지로 바뀌어도(블록 id가 바뀌어도) 보던 줄 그대로 이어 간다", () => {
+    const p = new Player();
+    const user = said("u1", "JR", "그럴게요. 일단 푹 쉬시죠..", true);
+    const old = said("m1", "은채", "감사합니다.");
+    p.update(t([old, user, said("streaming-0#0", "은채", "감사합니다. 진짜로. 저쪽이 제가 쓸 방이에요?")], true));
+    // 재생은 마지막 내 말 다음(답변 첫 줄 "감사합니다.")부터. 예전 메시지에도 같은 글이 있다.
+    const seen = p.current;
+    expect(p.index).toBe(3); // 0 예전 말, 1·2 내 말(두 문장), 3 답변 첫 줄
+    // 생성 끝: 같은 글이 정식 메시지 id로 바뀜
+    p.update(t([old, user, said("message-9#0", "은채", "감사합니다. 진짜로. 저쪽이 제가 쓸 방이에요?")]));
+    expect(p.current?.id).toBe(seen?.id);
+    expect(p.index).toBe(3); // 예전 메시지의 "감사합니다."(0번)로 튀지 않는다
+  });
+
+  it("바뀌는 사이 한 순간 답이 통째로 빠졌다 돌아와도 앞쪽 줄로 물러나 다시 출력하지 않는다", () => {
+    const p = new Player();
+    const user = said("u1", "JR", "응.", true);
+    const reply = (id: string) => said(id, "은채", "하나. 둘. 셋.");
+    p.update(t([said("m0", "은채", "처음."), user, reply("streaming-0#0")], true));
+    p.advance();
+    p.advance();
+    p.advance();
+    p.advance();
+    p.advance(); // "셋."
+    expect(p.current).toMatchObject({ runs: [{ text: "셋." }] });
+    p.update(t([said("m0", "은채", "처음."), user])); // 임시 칸은 사라지고 정식 메시지는 아직
+    p.update(t([said("m0", "은채", "처음."), user, reply("message-9#0")]));
+    expect(p.current).toMatchObject({ runs: [{ text: "셋." }] });
+  });
+
+  it("실제 기록 재현: 내 말·답의 키가 pending→message, local-reply로 바뀌어도 전송 실패로 보지 않고 내 말을 다시 보여 주지 않는다", () => {
+    const p = new Player();
+    const old = [said("message-1#0", "JR", "수건은 거기 있어요.", true), said("local-reply-3#0", "은채", "끄덕인다.")];
+    p.update(t(old));
+    p.advance();
+    p.advance();
+    expect(p.phase).toBe("input");
+    p.expectReply();
+
+    // 보낸 직후: 내 말은 pending-user-message, 답은 local-reply-4 안에서 생성 중
+    const mine = (key: string) => said(key, "JR", "은채를 기다린다.", true);
+    p.update(t([...old, mine("pending-user-message#0"), said("local-reply-4#0", "은채", "문이 열린다.")], true));
+    expect(p.waitingForSend).toBe(false);
+    p.tick(9_000); // 생성이 8초를 넘겨도
+    expect(p.takeSendFailure()).toBe(false); // 입력창에 보낸 글을 되돌리지 않는다
+    p.update(t([...old, mine("pending-user-message#0"), said("local-reply-4#0", "은채", "문이 열린다. 은채가 나온다.")], true));
+    expect(p.current).toMatchObject({ speaker: { isUser: true } }); // 내 말부터 재생
+    p.advance(); // 내 말 완성
+    p.advance(); // "문이 열린다."
+    p.advance(); // 완성
+    p.advance(); // "은채가 나온다."
+    expect(p.current).toMatchObject({ runs: [{ text: "은채가 나온다." }] });
+
+    // 생성 끝: 내 말은 저장되어 message- 키로 바뀌고 답은 local-reply-4 그대로
+    p.update(t([...old, mine("message-2#0"), said("local-reply-4#0", "은채", "문이 열린다. 은채가 나온다.")]));
+    expect(p.current).toMatchObject({ runs: [{ text: "은채가 나온다." }] });
+    expect(p.waitingForSend).toBe(false);
+  });
+
   it("입력 차례에서 유저가 보낸 줄이 생기면 그 줄부터 재생한다", () => {
     const p = new Player();
     p.update(t([said("1", "하나", "안녕.")]));

@@ -1,5 +1,6 @@
 // 제타 원래 UI를 대신 조작한다. 제타의 동작(전송·과금·횟수 제한)을 그대로 거치도록 버튼을 누르는 방식만 쓴다.
 import type { Suggestions } from "../shared/protocol";
+import { findOpenDialog } from "../shared/dialogs";
 import { readParagraphs } from "./reader";
 import { SEL } from "./selectors";
 
@@ -27,11 +28,6 @@ export async function pickSuggestion(doc: Document, index: number): Promise<bool
   return filled ? clickSendWhenReady(doc) : false;
 }
 
-export function openPluginPanel(doc: Document) {
-  const button = doc.querySelector<HTMLButtonElement>(SEL.pluginButton) ?? doc.querySelector<HTMLButtonElement>(SEL.pluginButtonFallback);
-  button?.click();
-}
-
 export function readSuggestions(doc: Document): Suggestions {
   const items = [...doc.querySelectorAll<HTMLElement>(SEL.suggestionItem)].map((button) => {
     const body = button.firstElementChild instanceof HTMLElement ? button.firstElementChild : button;
@@ -44,14 +40,31 @@ export function readSuggestions(doc: Document): Suggestions {
     loading: !!doc.querySelector(`${SEL.suggestionPanel} .swiper-slide-active [aria-label="Loading suggestions"]`),
     items,
     remaining: remaining !== undefined ? Number(remaining) : null,
+    label: doc.querySelector(SEL.suggestButton)?.textContent?.trim() ?? "",
   };
 }
 
-/** 포털에 늘 있는 빈 레이어 말고 다른 것이 열려 있으면 제타 원래 UI를 보여 줘야 한다. */
+/**
+ * 제타 원래 UI를 보여 줘야 하는 상태:
+ * - 포털에 늘 있는 빈 레이어 말고 다른 것이 열려 있음(플러그인 패널·모델 선택·피스 안내 등).
+ *   에피소드 창은 예외 — 미연시 화면이 선택지로 대신 보여 주며 뒤에서 조작한다.
+ * - 포털 밖이라도 화면에 대화상자가 떠 있음(광고·안내 등 예상하지 못한 창).
+ * - 대화 맨 끝이 "프로필을 선택하세요" 화면(첫 장면). 선택·세부 내용 펼치기·설명 편집을 제타 그대로 쓰게 한다.
+ */
 export function isBlocked(doc: Document): boolean {
   const portal = doc.querySelector(SEL.portal);
-  if (!portal) return false;
-  return [...portal.children].some((child) => !child.matches(SEL.portalIdleLayer));
+  const portalOpen = !!portal && [...portal.children].some((child) => !child.matches(SEL.portalIdleLayer) && !child.querySelector(SEL.episodeDialog));
+  return portalOpen || !!findOpenDialog(doc, `${SEL.episodeDialog}, ${SEL.suggestionPanel}`) || isChoosingProfile(doc);
+}
+
+/**
+ * 대화 맨 끝(가장 큰 data-index 항목)에 프로필 선택 화면이 있으면 true.
+ * 선택이 끝난 뒤 이 화면이 대화에 남아 있어도, 뒤에 메시지가 이어지면 맨 끝이 아니므로 막지 않는다.
+ */
+export function isChoosingProfile(doc: Document): boolean {
+  const items = [...doc.querySelectorAll<HTMLElement>(`${SEL.messageLog} [data-index]`)];
+  const last = items.reduce<HTMLElement | null>((a, b) => (!a || Number(b.dataset.index) > Number(a.dataset.index) ? b : a), null);
+  return !!last && (last.textContent ?? "").includes(SEL.profileSelectTitle);
 }
 
 /**
@@ -73,7 +86,7 @@ async function clickSendWhenReady(doc: Document): Promise<boolean> {
   return !!button;
 }
 
-function waitFor<T>(check: () => T | null, timeoutMs: number): Promise<T | null> {
+export function waitFor<T>(check: () => T | null, timeoutMs: number): Promise<T | null> {
   return new Promise((resolve) => {
     const started = performance.now();
     const loop = () => {

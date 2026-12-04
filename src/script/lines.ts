@@ -12,6 +12,8 @@ export type Line =
   | {
       kind: "text";
       id: string;
+      /** 이 줄이 나온 화자 블록(말풍선·서술 상자). 한 블록의 여러 문장을 한 번의 발화로 셀 때 쓴다. */
+      block: string;
       /** 묘사는 이름표 없이, 대사는 이름표와 함께 보여 준다. 서술 상자(narrator)는 화자가 없다. */
       style: "narration" | "speech";
       speaker: Speaker | null;
@@ -26,6 +28,21 @@ export const TALL_RATIO = 1.5;
 
 export function toLines(transcript: Transcript): Line[] {
   return transcript.blocks.flatMap(blockToLines);
+}
+
+/**
+ * 마지막 내 말 뒤의 줄(지금 답변)은 "내 말 글 + 몇 번째 줄"로 id를 다시 붙인다.
+ * 제타는 같은 말의 키를 상태에 따라 바꾼다(내 말 pending-user-message → message-…, 답 생성 칸 → local-reply-N → message-…).
+ * 순서와 내 말 글로 붙인 id는 그대로라서, 재생기가 보던 줄을 글 비교 없이 그대로 찾는다.
+ */
+export function withReplyIds(lines: Line[]): Line[] {
+  let lastUser = -1;
+  lines.forEach((l, i) => {
+    if (l.kind === "text" && l.speaker?.isUser) lastUser = i;
+  });
+  const user = lines[lastUser];
+  const base = user?.kind === "text" ? `you:${user.runs.map((r) => r.text).join("")}` : "start";
+  return lines.map((l, i) => (i > lastUser ? { ...l, id: `${base}>${i - lastUser - 1}` } : l));
 }
 
 function blockToLines(block: Block): Line[] {
@@ -45,6 +62,7 @@ function blockToLines(block: Block): Line[] {
           return {
             kind: "text",
             id: `${block.id}/${pi}/${si}`,
+            block: block.id,
             style: p.kind,
             speaker,
             runs,

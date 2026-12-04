@@ -1,7 +1,8 @@
 // 제타 대화 iframe(frame.pingpong.ai) 안에서 실행: 대화·추천·열린 창 상태를 읽어 바깥 페이지로 보내고,
 // 바깥 페이지의 명령을 제타 원래 UI 조작으로 바꾼다. 상태를 따로 들고 있지 않는다(원본은 제타 DOM).
 import { TOP_ORIGIN, unwrap, wrap, type FrameEvent, type TopCommand } from "../shared/protocol";
-import { isBlocked, openPluginPanel, pickSuggestion, readSuggestions, send, setSuggestionsOpen } from "./actions";
+import { isBlocked, pickSuggestion, readSuggestions, send, setSuggestionsOpen } from "./actions";
+import { canChooseEpisode, closeEpisodes, openEpisodes, startEpisode } from "./episodes";
 import { readTranscript } from "./reader";
 
 function post(event: FrameEvent) {
@@ -18,7 +19,10 @@ function postIfChanged(event: FrameEvent) {
 }
 
 function publish() {
-  postIfChanged({ type: "transcript", transcript: readTranscript(document) });
+  const transcript = readTranscript(document);
+  // 대본보다 먼저 보낸다: 바깥 페이지가 오프닝을 재생하기 전에 에피소드를 고를지 알아야 한다.
+  postIfChanged({ type: "episodeChoice", available: canChooseEpisode(document, transcript) });
+  postIfChanged({ type: "transcript", transcript });
   postIfChanged({ type: "suggestions", suggestions: readSuggestions(document) });
   postIfChanged({ type: "blocked", blocked: isBlocked(document) });
 }
@@ -50,8 +54,17 @@ window.addEventListener("message", (e) => {
     case "pickSuggestion":
       void pickSuggestion(document, command.index);
       break;
-    case "openPluginPanel":
-      openPluginPanel(document);
+    case "openEpisodes":
+      void openEpisodes(document).then((r) => post({ type: "episodes", ...r }));
+      break;
+    case "startEpisode":
+      void startEpisode(document, command.index).then((ok) => {
+        publish(); // 바뀐 오프닝을 먼저 보내고 알린다
+        post({ type: "episodeStarted", ok });
+      });
+      break;
+    case "closeEpisodes":
+      closeEpisodes(document);
       break;
   }
 });

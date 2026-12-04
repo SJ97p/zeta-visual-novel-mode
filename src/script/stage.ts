@@ -20,7 +20,7 @@ export function stageAt(lines: Line[], upto: number): Stage {
   for (let i = Math.min(upto, lines.length - 1); i >= 0 && recent.length < RECENT; i--) {
     const line = lines[i]!;
     if (line.kind !== "text" || !line.speaker) continue;
-    const block = line.id.split("/")[0]!;
+    const block = line.block;
     if (block === lastBlock) continue; // 화자 "블록" 단위로 센다(한 블록의 여러 문장은 한 번)
     lastBlock = block;
     recent.push(line.speaker);

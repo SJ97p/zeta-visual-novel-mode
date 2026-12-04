@@ -10,8 +10,7 @@ export function readTranscript(doc: Document): Transcript {
   items.sort((a, b) => indexOf(a) - indexOf(b));
 
   const blocks = items.flatMap((item) => readItem(item, item.dataset.key ?? ""));
-  // 생성 중인 답변은 정식 메시지 항목이 되기 전까지 항목 바깥 컨테이너에 채워진다(실제 기록에서 확인).
-  // 가장 최신이므로 맨 뒤에 붙인다. 생성이 끝나면 컨테이너가 사라지고 정식 항목으로 다시 읽힌다.
+  // 생성 중인 답변 컨테이너가 행(local-reply-N) 안이면 위에서 함께 읽히고, 행 바깥에 그려졌으면 가장 최신으로 보고 맨 뒤에 붙인다.
   const streaming = [...doc.querySelectorAll<HTMLElement>(SEL.streamingReply)].filter((el) => !el.closest(SEL.messageItem));
   streaming.forEach((el, i) => blocks.push(...readItem(el, `streaming-${i}`)));
   return {
@@ -27,16 +26,22 @@ function indexOf(el: HTMLElement): number {
 
 /** 메시지 항목 하나 → 블록 여러 개. 최신 AI 답변은 재생성 후보 슬라이드 중 보이는 것만 읽는다. */
 function readItem(item: HTMLElement, itemId: string): Block[] {
+  // 첫 장면의 프로필 선택 화면은 대사가 아니다(제타 원래 화면으로 고른다 — actions.isBlocked).
+  if ((item.textContent ?? "").includes(SEL.profileSelectTitle)) return [];
   const scope = item.querySelector<HTMLElement>(SEL.activeSlide) ?? item;
-  const parts = [...scope.querySelectorAll<HTMLElement>(`${SEL.chatBody}, ${SEL.imageButton}`)];
-
-  const blocks = parts.map((el, i) => readPart(el, `${itemId}#${i}`));
+  const blocks = readBlocks(scope, itemId);
   if (blocks.length === 0) {
     const text = scope.textContent?.trim() ?? "";
     // 해석하지 못한 형식도 사라지지 않게 남긴다. 로딩 표시만 있는 슬라이드는 제외.
     if (text && !scope.querySelector(SEL.loading)) blocks.push({ kind: "unknown", id: itemId, text });
   }
   return blocks;
+}
+
+/** 영역 안의 말풍선·서술 상자·이미지를 순서대로 블록으로 읽는다(대화 항목, 에피소드 카드의 오프닝 미리보기). */
+export function readBlocks(scope: HTMLElement, idPrefix: string): Block[] {
+  const parts = [...scope.querySelectorAll<HTMLElement>(`${SEL.chatBody}, ${SEL.imageButton}`)];
+  return parts.map((el, i) => readPart(el, `${idPrefix}#${i}`));
 }
 
 function readPart(el: HTMLElement, id: string): Block {

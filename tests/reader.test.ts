@@ -108,6 +108,23 @@ describe("readTranscript", () => {
     expect(t.blocks.map((b) => (b.kind === "character" ? b.speaker : b.kind))).toEqual(["하나", "둘"]);
   });
 
+  it("저장 전 내 말(pending-user-message)과 이번 접속에서 받은 답(local-reply-N)도 순서대로 읽는다", () => {
+    // 실제 기록(2026-12-04): 답은 생성이 끝나도 message-가 아니라 local-reply-N 키로 남고, 보낸 직후 내 말은 pending-user-message다.
+    const row = (index: number, key: string, inner: string) => `<div data-index="${index}" data-key="${key}"><div>${inner}</div></div>`;
+    const t = readTranscript(
+      doc(
+        row(22, "message-MESSAGE-5", user("JR", "<p>수건은 거기 있어요.</p>")) +
+          row(23, "local-reply-3", character("은채", "<p>고개를 끄덕인다.</p>")) +
+          row(24, "pending-user-message", user("JR", "<p><em>은채를 기다린다</em></p>")),
+      ),
+    );
+    expect(t.blocks.map((b) => [b.kind, b.id])).toEqual([
+      ["user", "message-MESSAGE-5#0"],
+      ["character", "local-reply-3#0"],
+      ["user", "pending-user-message#0"],
+    ]);
+  });
+
   it("제작자 프로필을 고른 유저(아바타가 캐릭터 형식)도 오른쪽 정렬 행이면 유저다", () => {
     const row = `<div class="ml-auto flex flex-row items-start"><div><span class="caption1">JR</span><div><div class="chat">가자</div></div></div>
       <button type="button"><img alt="JR" src="https://image.zeta-ai.io/profile-image/plot/1"></button></div>`;
@@ -115,7 +132,12 @@ describe("readTranscript", () => {
   });
 
   it("해석하지 못한 항목은 unknown으로 남긴다", () => {
-    const t = readTranscript(doc(item(1, `<div><h2>프로필을 선택하세요</h2></div>`)));
-    expect(t.blocks).toEqual([{ kind: "unknown", id: "message-MESSAGE-99", text: "프로필을 선택하세요" }]);
+    const t = readTranscript(doc(item(1, `<div><h2>퀘스트가 갱신되었어요</h2></div>`)));
+    expect(t.blocks).toEqual([{ kind: "unknown", id: "message-MESSAGE-99", text: "퀘스트가 갱신되었어요" }]);
+  });
+
+  it("첫 장면의 프로필 선택 화면은 대사로 읽지 않는다", () => {
+    const t = readTranscript(doc(item(1, `<div><h2>프로필을 선택하세요</h2><button>선택</button></div>`)));
+    expect(t.blocks).toEqual([]);
   });
 });

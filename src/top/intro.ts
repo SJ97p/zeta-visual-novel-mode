@@ -8,6 +8,18 @@ import type { PlotCharacter, PlotProfile } from "./plotProfile";
 import type { Progress } from "./prepare";
 
 export type IntroPhase = "title" | "story" | "cast" | "loading";
+/** full = 타이틀부터 전체 연출, quick = 진행 상황만 보이는 짧은 로딩. */
+export type IntroMode = "full" | "quick";
+
+/**
+ * 연출을 띄울지, 띄우면 어떤 모양인지. null이면 띄우지 않는다.
+ * - 플롯 프로필에서 시작: 항상 타이틀부터(타이틀 생략한 플롯이면 준비할 것이 있을 때만 짧은 로딩).
+ * - 대화방에 바로 들어옴: 준비할 것이 있을 때만(타이틀 생략한 플롯이면 짧은 로딩).
+ */
+export function introMode(context: "room" | "profile", titleSkipped: boolean, needsWork: boolean): IntroMode | null {
+  if (context === "profile") return titleSkipped ? (needsWork ? "quick" : null) : "full";
+  return needsWork ? (titleSkipped ? "quick" : "full") : null;
+}
 
 export class IntroSession {
   phase: IntroPhase;
@@ -24,7 +36,7 @@ export class IntroSession {
 
   constructor(
     readonly profile: PlotProfile,
-    mode: "full" | "quick",
+    mode: IntroMode,
   ) {
     this.player.update(storyTranscript(profile));
     this.phase = mode === "full" ? "title" : "loading";

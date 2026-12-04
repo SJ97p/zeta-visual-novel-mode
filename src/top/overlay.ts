@@ -2,7 +2,8 @@
 // 사용자 조작을 콜백으로 넘긴다. Shadow DOM 안에 그려 제타 페이지 스타일과 섞이지 않게 한다.
 // 잔렉을 줄이려고: 모든 요소는 처음에 한 번만 만들어 재사용하고, 바뀐 부분만 고치며,
 // 이미지는 미리 받아 둔(preload) 것만 갈아 끼운다(받는 동안에는 이전 그림을 유지).
-import type { Paragraph, Run } from "../shared/transcript";
+import type { Episode } from "../shared/protocol";
+import type { Block, Paragraph, Run } from "../shared/transcript";
 import type { Line, Speaker } from "../script/lines";
 import type { Player } from "../script/player";
 import type { Stage } from "../script/stage";
@@ -16,7 +17,8 @@ export interface OverlayHandlers {
   send(text: string): void;
   toggleSuggestions(): void;
   pickSuggestion(index: number): void;
-  openPlugins(): void;
+  /** 첫 장면 에피소드 선택지에서 하나를 골랐다. */
+  pickEpisode(index: number): void;
   setAuto(on: boolean): void;
   /** 켜기 버튼(대화방: 미연시 모드 켜기, 플롯 프로필: 미연시로 시작). */
   launch(): void;
@@ -75,6 +77,14 @@ export interface ChoicesView {
   items: Paragraph[][];
   pending: number;
   remaining: number | null;
+  /** 추천 버튼 글(제타 번개 버튼과 같게, 예: "무료"). */
+  label: string;
+}
+
+/** 대화 시작 전 "어떤 이야기로 시작할까요?" 선택지. busy = 목록을 받는 중이거나 고른 에피소드로 바꾸는 중. */
+export interface EpisodesView {
+  items: Episode[];
+  busy: boolean;
 }
 
 export interface OverlayView {
@@ -88,6 +98,8 @@ export interface OverlayView {
   stage: Stage;
   background: BackgroundView;
   choices: ChoicesView;
+  /** 에피소드 고르는 중이면 대사창·입력 대신 이 선택지를 보여 준다. */
+  episodes: EpisodesView | null;
   /** 스탠딩 품질: 저사양(초상화) / 고품질(누끼). */
   standing: StandingMode;
 }
@@ -130,6 +142,9 @@ export class Overlay {
   private cgUrl = "";
   private lastChoices: ChoicesView | null = null;
   private cardKeys: string[] = [];
+  private episodesKey = "";
+  /** 에피소드 카드 중 지금 보이는 한 장(화면 표시 상태라 여기서 들고 있다). */
+  private episodePage = 0;
 
   constructor(private handlers: OverlayHandlers) {
     const host = document.createElement("zeta-vn-root");
@@ -145,12 +160,29 @@ export class Overlay {
         <div class="title"></div>
         <div class="box"><div class="name"></div><div class="text"></div><div class="next"></div></div>
         <div class="input" hidden>
-          <button class="suggest" title="추천 답변(제타 번개)">⚡ 추천</button>
-          <button class="star" title="별표 넣기(묘사)">*</button>
-          <textarea rows="1" placeholder="대사를 입력하세요. *행동이나 상황*은 별표로 감싸요. (Enter 전송, Shift+Enter 줄바꿈)"></textarea>
-          <button class="primary send">보내기</button>
+          <!-- 제타 입력 바와 같은 구성: 번개(추천) · 입력칸 · 별표 · 둥근 전송 -->
+          <button class="suggest" title="추천 답변(제타 번개)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg><span class="suggest-label">추천</span>
+          </button>
+          <textarea rows="1" placeholder="내용 입력하기" title="*행동이나 상황*은 별표로 감싸요. Enter 전송, Shift+Enter 줄바꿈"></textarea>
+          <button class="star" title="별표 넣기(묘사)" aria-label="별표 넣기">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 4v16M5.1 8l13.8 8M5.1 16l13.8-8"/></svg>
+          </button>
+          <button class="send" aria-label="보내기">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/></svg>
+          </button>
         </div>
         <div class="choices" hidden><div class="hint"></div></div>
+        <div class="episodes" hidden>
+          <div class="question">어떤 이야기로 시작할까요?</div>
+          <div class="carousel">
+            <button class="nav prev" aria-label="이전 이야기">‹</button>
+            <div class="viewport"><div class="track"></div></div>
+            <button class="nav next" aria-label="다음 이야기">›</button>
+          </div>
+          <div class="dots"></div>
+          <div class="hint"></div>
+        </div>
         <div class="cg"><img alt=""></div>
         <div class="titlecard" hidden>
           <img class="cover" alt="">
@@ -189,7 +221,6 @@ export class Overlay {
         <div class="controls">
           <button class="auto">Auto</button>
           <button class="standing" title="저사양: 그림 가장자리만 흐리게 / 고품질: 캐릭터 누끼(처음에 처리 시간이 걸림)"></button>
-          <button class="plugins">플러그인</button>
           <button class="exit">원래 화면</button>
         </div>
       </div>
@@ -230,7 +261,7 @@ export class Overlay {
     const $ = this.$;
     // 화면 아무 곳이나 클릭 = 진행. 버튼·입력·선택지 클릭은 진행으로 번지지 않게 막는다.
     this.root.addEventListener("click", () => this.handlers.advance());
-    for (const el of [this.input, this.choices, $(".controls"), $(".introbar")]) el.addEventListener("click", (e) => e.stopPropagation());
+    for (const el of [this.input, this.choices, $(".episodes"), $(".controls"), $(".introbar")]) el.addEventListener("click", (e) => e.stopPropagation());
     $(".skip").addEventListener("click", () => this.handlers.skipIntro());
     $(".skiptitle").addEventListener("click", () => this.handlers.toggleSkipTitle());
     $(".follow").addEventListener("click", (e) => {
@@ -249,7 +280,6 @@ export class Overlay {
 
     this.launcher.addEventListener("click", () => this.handlers.launch());
     $(".exit").addEventListener("click", () => this.handlers.exit());
-    $(".controls .plugins").addEventListener("click", () => this.handlers.openPlugins());
     $(".standing").addEventListener("click", () => this.handlers.toggleStandingMode());
     this.autoButton.addEventListener("click", () => this.handlers.setAuto(!this.autoButton.classList.contains("on")));
     $(".suggest").addEventListener("click", () => this.handlers.toggleSuggestions());
@@ -266,7 +296,68 @@ export class Overlay {
       const card = (e.target as HTMLElement).closest<HTMLElement>(".choice:not(.pending)");
       if (card) this.handlers.pickSuggestion(Number(card.dataset.index));
     });
+    $(".episodes").addEventListener("click", (e) => {
+      const target = e.target as HTMLElement;
+      const start = target.closest<HTMLElement>(".episode-start");
+      if (start) this.handlers.pickEpisode(Number(start.dataset.index));
+      // 좌우 넘기기: 한 번에 한 장씩. 점을 누르면 그 장으로.
+      const nav = target.closest<HTMLElement>(".nav");
+      if (nav) this.showEpisodePage(this.episodePage + (nav.classList.contains("next") ? 1 : -1));
+      const dot = target.closest<HTMLElement>(".dot");
+      if (dot) this.showEpisodePage(Number(dot.dataset.index));
+    });
+    this.bindEpisodeSwipe();
     this.cg.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
+  }
+
+  /**
+   * 에피소드 카드 스와이프(터치·마우스 끌기). 가로로 끈 만큼 카드를 따라 움직이고,
+   * 놓았을 때 카드 너비의 1/5 넘게 끌었으면 옆 장으로, 아니면 제자리로. 세로로 끌면 카드 안 스크롤에 맡긴다.
+   * 트랙패드 가로 스크롤(deltaX)도 한 번에 한 장씩 넘긴다.
+   */
+  private bindEpisodeSwipe() {
+    const viewport = this.$(".episodes .viewport");
+    const track = this.$(".episodes .track");
+    let start: { x: number; y: number; id: number } | null = null;
+    let dragging = false;
+    viewport.addEventListener("pointerdown", (e) => {
+      if ((e.target as HTMLElement).closest("button")) return;
+      start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      dragging = false;
+    });
+    viewport.addEventListener("pointermove", (e) => {
+      if (!start || e.pointerId !== start.id) return;
+      const dx = e.clientX - start.x;
+      if (!dragging) {
+        if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - start.y)) return;
+        dragging = true;
+        viewport.setPointerCapture(e.pointerId);
+        track.classList.add("dragging");
+      }
+      track.style.transform = `translateX(calc(${-100 * this.episodePage}% + ${dx}px))`;
+    });
+    const end = (e: PointerEvent) => {
+      if (!start || e.pointerId !== start.id) return;
+      const dx = e.clientX - start.x;
+      start = null;
+      if (!dragging) return;
+      dragging = false;
+      track.classList.remove("dragging");
+      const threshold = viewport.clientWidth / 5;
+      this.showEpisodePage(this.episodePage + (dx < -threshold ? 1 : dx > threshold ? -1 : 0));
+    };
+    viewport.addEventListener("pointerup", end);
+    viewport.addEventListener("pointercancel", end);
+    let wheelLock = 0;
+    viewport.addEventListener(
+      "wheel",
+      (e) => {
+        if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 20 || performance.now() < wheelLock) return;
+        wheelLock = performance.now() + 500; // 한 번 쓸어도 휠 이벤트가 여러 번 오므로 한 장만 넘긴다
+        this.showEpisodePage(this.episodePage + (e.deltaX > 0 ? 1 : -1));
+      },
+      { passive: true },
+    );
   }
 
   /** 미연시 화면이 떠 있고 입력창에 초점이 없을 때만 키보드로 진행한다. */
@@ -304,28 +395,41 @@ export class Overlay {
     if (this.root.hidden) return;
 
     const { player, intro } = view;
-    // 연출의 타이틀·등장인물 카드·끝난 뒤에는 대사창에 보여 줄 줄이 없다.
-    const line = intro && (intro.showTitle || intro.cast || intro.loading || player.phase === "input") ? null : player.current;
+    const episodes = intro ? null : view.episodes;
+    // 보낸 직후(내 말이 아직 제타 대화에 안 들어옴): 재생기는 마지막으로 보던 줄에 머물러 있지만 다시 보여 주지 않고 빈 대사창에 대기 표시만 둔다.
+    const sending = !intro && !episodes && player.waitingForSend;
+    // 연출의 타이틀·등장인물 카드·끝난 뒤, 에피소드 고르는 중, 보낸 직후에는 대사창에 보여 줄 줄이 없다.
+    const line = sending || episodes || (intro && (intro.showTitle || intro.cast || intro.loading || player.phase === "input")) ? null : player.current;
     setText(this.titleEl, view.title);
     toggle(this.autoButton, "on", player.auto);
     setText(this.$(".standing"), view.standing === "cutout" ? "스탠딩: 고품질" : "스탠딩: 저사양");
     toggle(this.$(".standing"), "on", view.standing === "cutout");
-    setHidden(this.$(".controls .plugins"), !!intro);
     this.renderBackground(view.background);
-    this.renderStage(intro?.showTitle ? { mode: "empty" } : view.stage, view.standing);
+    this.renderStage(intro?.showTitle || episodes ? { mode: "empty" } : view.stage, view.standing);
     this.renderCg(line);
     this.renderIntro(intro);
+    this.renderEpisodes(episodes);
 
     // 연출 중에는 입력 차례가 없다(소개 끝 = 준비 완료/시작 대기).
-    const inputTurn = !intro && player.phase === "input";
+    const inputTurn = !intro && !episodes && player.phase === "input";
     setHidden(this.input, !inputTurn);
-    setHidden(this.box, inputTurn || !line || line.kind === "image" || (!!intro && player.phase === "input"));
+    // 입력 차례에도 마지막 줄은 대사창에 남겨 둔다(그 말을 보면서 대답하도록). 입력창은 대사창 위로 올린다(아래 placeInput).
+    setHidden(this.box, !sending && (!line || line.kind === "image" || (!!intro && player.phase === "input")));
+    if (sending) this.clearLine();
     if (inputTurn && !view.choices.visible && this.shadow.activeElement !== this.textarea) this.textarea.focus();
     this.renderChoices(inputTurn ? view.choices : null);
+    setText(this.$(".suggest-label"), view.choices.label || "추천");
 
     if (line && line.kind !== "image") this.renderLine(line, player.typed);
     toggle(this.box, "shown", player.phase === "shown");
     toggle(this.box, "waiting", player.phase === "waiting");
+    this.placeInput(inputTurn);
+  }
+
+  /** 대사창이 보이면 입력창을 그 바로 위에 둔다(대사창 높이는 글 길이에 따라 달라서 매번 잰다). 없으면 CSS 기본 위치(화면 아래). */
+  private placeInput(inputTurn: boolean) {
+    const above = inputTurn && !this.box.hidden;
+    this.input.style.bottom = above ? `calc(2vh + ${this.box.offsetHeight + 12}px)` : "";
   }
 
   private introKey = "";
@@ -437,6 +541,14 @@ export class Overlay {
     });
   }
 
+  /** 대사창을 비운다. 다음 줄은 처음부터 다시 그린다. */
+  private clearLine() {
+    if (this.shownLineId === "") return;
+    this.shownLineId = "";
+    setText(this.name, "");
+    this.text.showPlain("");
+  }
+
   private renderLine(line: Exclude<Line, { kind: "image" }>, typed: number) {
     if (line.id !== this.shownLineId) {
       this.shownLineId = line.id;
@@ -455,6 +567,39 @@ export class Overlay {
       this.text.update(line.runs); // 생성 중인 줄: 새로 들어온 글자만 뒤에 붙인다
     }
     if (line.kind === "text") this.text.reveal(typed);
+  }
+
+  /** 에피소드 카드: 제타 창처럼 좌우로 넘기는 카드에 제목·한 줄 설명·첫 이미지·오프닝 미리보기. 목록이 바뀔 때만 다시 만든다. */
+  private renderEpisodes(episodes: EpisodesView | null) {
+    const panel = this.$(".episodes");
+    setHidden(panel, !episodes);
+    if (!episodes) return;
+    toggle(panel, "busy", episodes.busy);
+    setText(this.$(".episodes .hint"), episodes.busy ? "이야기를 준비하는 중…" : "");
+    const key = JSON.stringify(episodes.items);
+    if (key === this.episodesKey) return;
+    this.episodesKey = key;
+    this.$(".episodes .track").replaceChildren(...episodes.items.map((episode, i) => buildEpisodeCard(episode, i)));
+    this.$(".episodes .dots").replaceChildren(
+      ...episodes.items.map((episode, i) => {
+        const dot = el("button", "dot");
+        dot.dataset.index = String(i);
+        dot.setAttribute("aria-label", episode.title);
+        return dot;
+      }),
+    );
+    this.showEpisodePage(0);
+  }
+
+  /** 카드는 한 줄(track)에 나란히 두고 한 장 너비만큼 옮겨 한 장만 보이게 한다. 몇 장이든 화면 폭은 그대로다. */
+  private showEpisodePage(page: number) {
+    const count = this.$(".episodes .track").children.length;
+    this.episodePage = Math.max(0, Math.min(page, count - 1));
+    this.$(".episodes .track").style.transform = `translateX(${-100 * this.episodePage}%)`;
+    this.$<HTMLButtonElement>(".episodes .prev").disabled = this.episodePage === 0;
+    this.$<HTMLButtonElement>(".episodes .next").disabled = this.episodePage >= count - 1;
+    [...this.$(".episodes .dots").children].forEach((d, i) => toggle(d, "on", i === this.episodePage));
+    setHidden(this.$(".episodes .dots"), count < 2);
   }
 
   /** 카드 3장은 미리 만들어 두고, 내용이 바뀐 칸만 고친다. */
@@ -648,6 +793,51 @@ function appendParagraphs(parent: HTMLElement, paragraphs: Paragraph[]) {
     }
     parent.append(el, " ");
   }
+}
+
+function buildEpisodeCard(episode: Episode, index: number): HTMLElement {
+  const card = el("div", "episode");
+  const body = el("div", "episode-body");
+  const header = el("header");
+  header.append(el("h3", "", episode.title), el("p", "", episode.subtitle));
+  body.append(header, ...episode.preview.flatMap(buildPreviewBlock));
+  const start = el("button", "episode-start", `${episode.title}로 시작하기`);
+  start.dataset.index = String(index);
+  card.append(body, start);
+  return card;
+}
+
+/** 오프닝 미리보기 한 덩어리: 이미지 / 서술 상자 / 아바타·이름·말풍선. */
+function buildPreviewBlock(block: Block): HTMLElement[] {
+  if (block.kind === "image") {
+    const img = el("img", "ep-image") as HTMLImageElement;
+    img.src = block.url;
+    img.alt = "";
+    return [img];
+  }
+  if (block.kind === "narrator") {
+    const box = el("div", "ep-narration");
+    appendParagraphs(box, block.paragraphs);
+    return [box];
+  }
+  if (block.kind === "unknown") return [];
+  const row = el("div", "ep-line");
+  const avatar = el("img", "ep-avatar") as HTMLImageElement;
+  avatar.alt = "";
+  if (block.avatarUrl) avatar.src = block.avatarUrl;
+  const bubble = el("div", "ep-bubble");
+  appendParagraphs(bubble, block.paragraphs);
+  const text = el("div");
+  text.append(el("div", "ep-name", block.speaker), bubble);
+  row.append(avatar, text);
+  return [row];
+}
+
+function el(tag: string, className = "", text = ""): HTMLElement {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text) e.textContent = text;
+  return e;
 }
 
 /** 서식 나무 → 요소. 허용 태그(RichTag)만 새로 만들고 글자는 텍스트로만 넣는다(페이지 HTML을 그대로 쓰지 않음). */

@@ -1,7 +1,7 @@
 // 미연시 재생 상태(어느 줄을 몇 글자까지 보여 주는지). DOM을 모르고, 시간은 tick(ms)으로만 흐른다.
 // 대화 원본은 제타 DOM이고 여기에는 그 읽기 결과(lines)와 "어디까지 봤는지"만 있다.
 import type { Transcript } from "../shared/transcript";
-import { toLines, type Line } from "./lines";
+import { toLines, withReplyIds, type Line } from "./lines";
 
 export type Phase =
   | "typing" // 지금 줄을 한 글자씩 출력 중(생성 중인 줄이면 글이 더 들어오기를 기다리는 중일 수도 있다)
@@ -37,8 +37,17 @@ export class Player {
   /** 유저가 보낸 뒤 AI 답변이 끝날 때까지 true. 이 동안 끝에 닿아도 입력 차례가 아니라 대기다. */
   private awaitingReply = false;
   private awaitingMs = 0;
-  private userLinesAtSend = 0;
+  /**
+   * 보낼 때 대화에 있던 내 말들의 id. 이 밖의 내 말이 생기면 보낸 글이 들어온 것이다.
+   * (개수로 세면 안 된다: 제타 대화는 가상 스크롤이라 새 말이 들어오는 동안 오래된 말이 목록에서 빠질 수 있다.)
+   */
+  private userIdsAtSend = new Set<string>();
   private sendFailed = false;
+  /**
+   * 보던 줄이 대본에서 잠깐 사라졌을 때 그 줄 id. 답변이 임시 칸에서 정식 메시지로 바뀌는 사이
+   * 한 순간 답이 통째로 빠질 수 있는데, 다시 나타나면 그 줄로 돌아간다(앞쪽 줄로 물러나 이미 본 줄을 다시 출력하지 않게).
+   */
+  private lostId: string | null = null;
 
   get current(): Line | null {
     return this.lines[this.index] ?? null;
@@ -47,7 +56,7 @@ export class Player {
   /** 제타 대화가 바뀔 때마다 부른다. 보고 있던 줄은 유지한다. */
   update(transcript: Transcript) {
     const prev = this.current;
-    this.lines = toLines(transcript);
+    this.lines = withReplyIds(toLines(transcript));
     this.generating = transcript.generating;
 
     if (!this.started) {
@@ -56,7 +65,15 @@ export class Player {
       return;
     }
 
-    this.index = relocate(this.lines, prev, this.index);
+    const wanted = this.lostId ?? prev?.id;
+    const found = wanted ? this.lines.findIndex((l) => l.id === wanted) : -1;
+    if (found >= 0) {
+      this.index = found;
+      this.lostId = null;
+    } else {
+      if (prev) this.lostId ??= prev.id;
+      this.index = relocate(this.lines, prev, this.index);
+    }
     const line = this.current;
     if (line) {
       this.typed = Math.min(this.typed, lengthOf(line));
@@ -65,7 +82,7 @@ export class Player {
     }
 
     // 보낸 메시지가 대화에 들어오고, 그 뒤 AI 답변이 생성까지 끝났으면 대기를 푼다.
-    if (this.awaitingReply && !this.generating && countUserLines(this.lines) > this.userLinesAtSend && hasReplyAfterLastUser(this.lines)) {
+    if (this.awaitingReply && !this.generating && this.hasNewUserLine() && hasReplyAfterLastUser(this.lines)) {
       this.awaitingReply = false;
     }
 
@@ -78,13 +95,18 @@ export class Player {
   expectReply() {
     this.awaitingReply = true;
     this.awaitingMs = 0;
-    this.userLinesAtSend = countUserLines(this.lines);
+    this.userIdsAtSend = new Set(userLineIds(this.lines));
+    this.lostId = null; // 새 차례: 지난 답변에서 잃은 줄은 더 찾지 않는다
     if (this.phase === "input") this.phase = "waiting";
   }
 
   /** 보냈는데 내 메시지가 아직 대화에 안 들어왔다(전송이 실제로 됐는지 모르는 상태). */
   get waitingForSend(): boolean {
-    return this.awaitingReply && countUserLines(this.lines) <= this.userLinesAtSend;
+    return this.awaitingReply && !this.hasNewUserLine();
+  }
+
+  private hasNewUserLine(): boolean {
+    return userLineIds(this.lines).some((id) => !this.userIdsAtSend.has(id));
   }
 
   /** 전송 실패로 판단: 대기를 풀고 다시 유저 차례로. 화면 쪽은 takeSendFailure()로 알아채 입력 글을 되돌린다. */
@@ -213,8 +235,8 @@ export function startIndex(lines: Line[]): number {
   return 0;
 }
 
-function countUserLines(lines: Line[]): number {
-  return lines.filter((l) => l.kind === "text" && l.speaker?.isUser).length;
+function userLineIds(lines: Line[]): string[] {
+  return lines.flatMap((l) => (l.kind === "text" && l.speaker?.isUser ? [l.id] : []));
 }
 
 function hasReplyAfterLastUser(lines: Line[]): boolean {
@@ -222,20 +244,21 @@ function hasReplyAfterLastUser(lines: Line[]): boolean {
   return start > 0 && start < lines.length;
 }
 
-/** 대본이 다시 만들어진 뒤 보고 있던 줄을 찾는다: 같은 id → 같은 글로 시작하는 줄 → 같은 위치. */
+/**
+ * id로 못 찾은 줄을 글 내용으로 다시 찾는다: 같은 글로 시작하는 줄 중 원래 자리에서 가장 가까운 것 → 없으면 같은 위치.
+ * 가장 가까운 것을 고르는 이유: "감사합니다." 같은 짧은 줄은 예전 메시지에도 있을 수 있어, 처음부터 찾으면 옛 줄로 튄다.
+ */
 function relocate(lines: Line[], prev: Line | null, prevIndex: number): number {
-  if (!prev) return Math.min(prevIndex, lines.length - 1);
-  const byId = lines.findIndex((l) => l.id === prev.id);
-  if (byId >= 0) return byId;
-  const text = textOf(prev);
+  const text = prev ? textOf(prev) : "";
+  let best = -1;
   if (text) {
-    const byText = lines.findIndex((l) => {
+    lines.forEach((l, i) => {
       const t = textOf(l);
-      return t !== "" && (t.startsWith(text) || text.startsWith(t));
+      if (t === "" || !(t.startsWith(text) || text.startsWith(t))) return;
+      if (best < 0 || Math.abs(i - prevIndex) < Math.abs(best - prevIndex)) best = i;
     });
-    if (byText >= 0) return byText;
   }
-  return Math.min(prevIndex, lines.length - 1);
+  return best >= 0 ? best : Math.min(prevIndex, lines.length - 1);
 }
 
 function textOf(line: Line): string {

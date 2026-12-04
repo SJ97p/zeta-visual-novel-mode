@@ -17,7 +17,7 @@ beforeAll(async () => {
 
 const noop = () => {};
 const handlers: OverlayHandlers = {
-  advance: noop, send: noop, toggleSuggestions: noop, pickSuggestion: noop, openPlugins: vi.fn(), setAuto: noop,
+  advance: noop, send: noop, toggleSuggestions: noop, pickSuggestion: noop, pickEpisode: vi.fn(), setAuto: noop,
   launch: noop, exit: noop, skipIntro: noop, startFromIntro: noop, toggleSkipTitle: noop, toggleStandingMode: noop, toggleFollow: noop,
 };
 
@@ -45,13 +45,13 @@ const intro: IntroView = {
 function view(overrides: Partial<OverlayView> = {}): OverlayView {
   return {
     launcher: null, visible: true, intro, title: "", player: new Player(), stage: { mode: "empty" },
-    background: { url: null, sharp: false, fallback: null }, choices: { visible: false, items: [], pending: 0, remaining: null },
-    standing: "portrait", ...overrides,
+    background: { url: null, sharp: false, fallback: null }, choices: { visible: false, items: [], pending: 0, remaining: null, label: "무료" },
+    episodes: null, standing: "portrait", ...overrides,
   };
 }
 
 describe("Overlay 타이틀 화면", () => {
-  it("배지 줄과 플러그인 칩 줄이 아이콘과 함께 보이고, 연출 중에는 위쪽 플러그인 버튼만 숨긴다", () => {
+  it("배지 줄과 플러그인 칩 줄이 아이콘과 함께 보인다", () => {
     const overlay = new Overlay(handlers);
     overlay.render(view());
     const root = document.querySelector("zeta-vn-root")!.shadowRoot!;
@@ -60,18 +60,90 @@ describe("Overlay 타이틀 화면", () => {
     expect([...pluginRow.querySelectorAll(".chip")].map((c) => c.textContent)).toEqual(["웹툰", "퀘스트"]);
     expect(pluginRow.querySelectorAll("svg").length).toBe(2);
     expect(root.querySelectorAll(".chips.stats svg").length).toBe(2);
-    expect(root.querySelector<HTMLElement>(".controls .plugins")!.hidden).toBe(true);
     expect(root.querySelector<HTMLElement>(".follow")!.textContent).toBe("팔로우");
   });
 
-  it("연출이 끝나면 위쪽 플러그인 버튼이 보이고, 누르면 플러그인 패널 열기로 이어진다", () => {
+});
+
+describe("Overlay 보낸 직후", () => {
+  it("내 말이 대화에 들어오기 전에는 마지막으로 보던 줄을 다시 보여 주지 않고 빈 대사창에 대기 표시만 둔다", () => {
     const overlay = new Overlay(handlers);
-    overlay.render(view({ intro: null }));
+    const player = new Player();
+    const say = (id: string, text: string) => ({ kind: "narrator" as const, id, paragraphs: [{ kind: "narration" as const, runs: [{ text, strong: false }] }] });
+    player.update({ roomTitle: "", blocks: [say("m1", "손끝으로 카디건 단추를 만지작거린다.")], generating: false });
+    player.advance();
+    player.advance(); // 끝까지 봄 → 입력 차례
+    expect(player.phase).toBe("input");
+    player.expectReply();
+    overlay.render(view({ intro: null, player }));
     const roots = document.querySelectorAll("zeta-vn-root");
     const root = roots[roots.length - 1]!.shadowRoot!;
-    const button = root.querySelector<HTMLButtonElement>(".controls .plugins")!;
-    expect(button.hidden).toBe(false);
-    button.click();
-    expect(handlers.openPlugins).toHaveBeenCalled();
+    const box = root.querySelector<HTMLElement>(".box")!;
+    expect(box.hidden).toBe(false);
+    expect(box.classList.contains("waiting")).toBe(true);
+    expect(root.querySelector(".text")!.textContent).toBe("");
+  });
+});
+
+describe("Overlay 입력 차례", () => {
+  it("마지막 대사를 대사창에 남겨 둔 채 입력창을 띄운다(그 말을 보면서 대답하도록)", () => {
+    const overlay = new Overlay(handlers);
+    const player = new Player();
+    const say = { kind: "narrator" as const, id: "m1", paragraphs: [{ kind: "narration" as const, runs: [{ text: "은채가 고개를 끄덕인다.", strong: false }] }] };
+    player.update({ roomTitle: "", blocks: [say], generating: false });
+    player.advance();
+    player.advance();
+    expect(player.phase).toBe("input");
+    overlay.render(view({ intro: null, player }));
+    const roots = document.querySelectorAll("zeta-vn-root");
+    const root = roots[roots.length - 1]!.shadowRoot!;
+    expect(root.querySelector<HTMLElement>(".input")!.hidden).toBe(false);
+    expect(root.querySelector<HTMLElement>(".box")!.hidden).toBe(false);
+    expect(root.querySelector(".text")!.textContent).toBe("은채가 고개를 끄덕인다.");
+  });
+});
+
+describe("Overlay 에피소드 선택지", () => {
+  it("고르는 중에는 대사창·입력 대신 좌우 에피소드 카드(이미지·미리보기 포함)를 보여 주고, 시작하기를 누르면 그 번호를 넘긴다", () => {
+    const overlay = new Overlay(handlers);
+    const says = (text: string) => [{ kind: "speech" as const, runs: [{ text, strong: false }] }];
+    const episodes = {
+      items: [
+        {
+          title: "밤에 찾아온 친구의 아내",
+          subtitle: "한 줄 A",
+          preview: [
+            { kind: "image" as const, id: "a#0", url: "https://image.zeta-ai.io/plot-intro-image/x", width: 0, height: 0 },
+            { kind: "narrator" as const, id: "a#1", paragraphs: [{ kind: "narration" as const, runs: [{ text: "늦은 밤.", strong: false }] }] },
+            { kind: "character" as const, id: "a#2", speaker: "은채", avatarUrl: "https://image.zeta-ai.io/profile-image/x", paragraphs: says("안녕하세요") },
+          ],
+        },
+        { title: "어느새 익숙해진 우리", subtitle: "한 줄 B", preview: [] },
+      ],
+      busy: false,
+    };
+    overlay.render(view({ intro: null, episodes }));
+    const roots = document.querySelectorAll("zeta-vn-root");
+    const root = roots[roots.length - 1]!.shadowRoot!;
+    expect(root.querySelector<HTMLElement>(".episodes")!.hidden).toBe(false);
+    expect(root.querySelector<HTMLElement>(".input")!.hidden).toBe(true);
+    const cards = [...root.querySelectorAll<HTMLElement>(".episodes .episode")];
+    expect(cards.map((c) => c.querySelector("h3")!.textContent)).toEqual(["밤에 찾아온 친구의 아내", "어느새 익숙해진 우리"]);
+    expect(cards[0]!.querySelector<HTMLImageElement>(".ep-image")!.src).toContain("plot-intro-image");
+    expect(cards[0]!.querySelector(".ep-narration em")!.textContent).toBe("늦은 밤.");
+    expect(cards[0]!.querySelector(".ep-name")!.textContent).toBe("은채");
+    expect(cards[0]!.querySelector(".ep-bubble")!.textContent).toContain("안녕하세요");
+    const start = cards[1]!.querySelector<HTMLButtonElement>(".episode-start")!;
+    expect(start.textContent).toBe("어느새 익숙해진 우리로 시작하기");
+    // 한 번에 한 장: 다음을 누르면 두 번째 장으로 옮겨지고, 끝에서는 다음 버튼이 꺼진다.
+    root.querySelector<HTMLButtonElement>(".episodes .next")!.click();
+    expect(root.querySelector<HTMLElement>(".episodes .track")!.style.transform).toBe("translateX(-100%)");
+    expect(root.querySelector<HTMLButtonElement>(".episodes .next")!.disabled).toBe(true);
+    expect(root.querySelectorAll(".episodes .dot.on").length).toBe(1);
+    start.click();
+    expect(handlers.pickEpisode).toHaveBeenCalledWith(1);
+
+    overlay.render(view({ intro: null, episodes: null }));
+    expect(root.querySelector<HTMLElement>(".episodes")!.hidden).toBe(true);
   });
 });
