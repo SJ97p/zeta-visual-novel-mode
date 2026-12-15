@@ -3,6 +3,7 @@
 // 단어 표에 한 줄 추가하면 규칙이 늘어난다. 이미지는 public/backgrounds/<place>-<time>.webp.
 import type { Line } from "./lines";
 
+/** 서술·대사의 장소·시간 단어로 줄마다 장면 공용 배경을 고른다. 구현: SJ97p */
 export type Place = "classroom" | "hallway" | "rooftop" | "gym" | "living" | "bedroom" | "cafe" | "street" | "park" | "throne" | "forest";
 export type TimeOfDay = "day" | "evening" | "night";
 

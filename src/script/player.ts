@@ -22,6 +22,7 @@ const REPLY_TIMEOUT_MS = 60_000;
 /** 보낸 메시지가 이 시간 안에 대화에 안 들어오면 전송 실패(피스 부족 결제 창 등)로 본다. 정상이면 거의 바로 들어온다. */
 const SEND_CONFIRM_MS = 8_000;
 
+/** 대본을 어느 줄 몇 글자까지 보여 줬는지와 유저 차례·Auto·전송 대기를 정한다. 구현: SJ97p */
 export class Player {
   lines: Line[] = [];
   index = -1;

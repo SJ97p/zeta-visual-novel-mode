@@ -4,6 +4,7 @@ import type { Line, Speaker } from "./lines";
 
 export const RECENT = 4;
 
+/** 최근 화자들로 줄마다 스탠딩을 가운데 한 명 또는 양옆 두 명으로 배치한다. 구현: SJ97p */
 export type Stage =
   | { mode: "empty" }
   | { mode: "center"; speaker: Speaker }

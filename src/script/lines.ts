@@ -3,6 +3,7 @@ import { originalImage } from "../zeta/imageUrl";
 import type { Block, Run, Transcript } from "../zeta/transcript";
 import { emotionOf, type Emotion } from "./emotion";
 
+/** 제타 대화 기록을 한 번에 한 줄씩 보여 줄 미연시 대본 줄로 나눈다. 구현: SJ97p */
 export interface Speaker {
   name: string;
   imageUrl: string | null;
