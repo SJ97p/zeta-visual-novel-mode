@@ -1,5 +1,6 @@
 // 제타 iframe DOM 셀렉터 모음. 제타가 바뀌면 여기만 고친다(근거: Docs/ZetaDom.md).
 // 자동 생성 클래스 대신 data-testid·aria-label·role처럼 의미 있는 속성을 우선 쓴다.
+/** 대화창에서 읽고 누르는 제타 DOM 셀렉터를 한 표에 모은다. 구현: SJ97p */
 export const SEL = {
   roomTitle: '[data-testid="chat-header-profile"]',
   messageLog: '[role="log"][aria-label="Chat messages"]',

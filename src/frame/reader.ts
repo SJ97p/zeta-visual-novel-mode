@@ -3,7 +3,8 @@ import type { Block, Paragraph, Run, Transcript } from "../zeta/transcript";
 import { parseMarkdown } from "../zeta/markdown";
 import { SEL } from "./selectors";
 
-/** 대화 목록 행 하나를 읽은 것. index = data-index(대화 안 위치, 스크롤해도 바뀌지 않음 — Docs/ZetaDom.md). */
+// 대화 목록 행 하나를 읽은 것. index = data-index(대화 안 위치, 스크롤해도 바뀌지 않음 — Docs/ZetaDom.md).
+/** 제타 대화 목록 DOM을 읽어 대화 기록(Transcript)으로 바꾼다. 구현: SJ97p */
 export interface Row {
   index: number;
   key: string;

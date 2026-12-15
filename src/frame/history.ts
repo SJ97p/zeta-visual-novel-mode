@@ -3,6 +3,7 @@
 // 원본은 여전히 제타 DOM이다: 그려진 행은 매번 새로 읽은 것으로 덮어쓰고, 여기 남은 것은 그려지지 않은 행의 마지막 모습뿐이다.
 import type { Row } from "./reader";
 
+/** 가상 스크롤로 지워진 행까지, 이번 접속에서 본 대화 행을 위치 번호별로 모아 둔다. 구현: SJ97p */
 export class History {
   private rows = new Map<number, Row>();
 

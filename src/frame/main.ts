@@ -7,6 +7,7 @@ import { History } from "./history";
 import { readRows, readTranscript } from "./reader";
 import { loadOlder, scrollToLatest } from "./scroll";
 
+/** 대화창 안에서 대화·추천·열린 창 상태를 바깥 화면에 알리고, 바깥 화면의 명령을 제타 조작으로 바꾼다. 구현: SJ97p */
 function post(event: FrameEvent) {
   window.parent.postMessage(wrap(event), TOP_ORIGIN);
 }

@@ -15,7 +15,8 @@ function log(doc: Document): HTMLElement | null {
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** 맨 아래(최신)로 내리고 그려질 때까지 기다린다. */
+// 맨 아래(최신)로 내리고 그려질 때까지 기다린다.
+/** 제타 대화 목록을 맨 아래로 내리거나 위로 올려 앞 대화가 그려지게 한다. 구현: SJ97p */
 export async function scrollToLatest(doc: Document) {
   const el = log(doc);
   if (!el) return;

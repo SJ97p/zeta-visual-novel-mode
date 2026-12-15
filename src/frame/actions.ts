@@ -4,7 +4,8 @@ import { findOpenDialog } from "../zeta/dialogs";
 import { readParagraphs } from "./reader";
 import { SEL } from "./selectors";
 
-/** 입력창에 글을 넣고 전송 버튼을 누른다. */
+// 입력창에 글을 넣고 전송 버튼을 누른다.
+/** 제타 입력창·추천 답변·떠 있는 창을 읽고, 원래 버튼을 대신 눌러 전송·추천 고르기를 한다. 구현: SJ97p */
 export async function send(doc: Document, text: string): Promise<boolean> {
   const box = doc.querySelector<HTMLTextAreaElement>(SEL.composerText);
   if (!box || !text.trim()) return false;

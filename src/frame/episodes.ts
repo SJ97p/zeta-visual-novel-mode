@@ -6,7 +6,8 @@ import { waitFor } from "./actions";
 import { readBlocks, readTranscript } from "./reader";
 import { SEL } from "./selectors";
 
-/** 대화를 시작하기 전(유저 말이 아직 없음)이고 "에피소드 변경" 버튼이 있으면 true. */
+// 대화를 시작하기 전(유저 말이 아직 없음)이고 "에피소드 변경" 버튼이 있으면 true.
+/** 제타 "에피소드 변경" 창을 열어 목록을 읽고, 고른 에피소드로 시작하기를 대신 누른다. 구현: SJ97p */
 export function canChooseEpisode(doc: Document, transcript: Transcript): boolean {
   return !!findEpisodeButton(doc) && !transcript.blocks.some((b) => b.kind === "user");
 }
