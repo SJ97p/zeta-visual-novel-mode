@@ -4,7 +4,7 @@
 // "quick"은 타이틀을 생략한 플롯에서 준비할 것만 있을 때 쓰는 짧은 로딩(진행 상황만 보이고 끝나면 바로 시작).
 import type { Transcript } from "../zeta/transcript";
 import { Player } from "../script/player";
-import type { PlotCharacter, PlotProfile } from "./plotProfile";
+import type { PlotCharacter, PlotProfile } from "./plot/plotProfile";
 import type { Progress } from "./prepare";
 
 export type IntroPhase = "title" | "story" | "cast" | "loading";

@@ -2,7 +2,7 @@
 // 플롯 프로필 HTML(Docs/ZetaDom.md "플롯 프로필" 구조를 본뜬 가짜)을 읽고 로딩 연출 대본을 만드는지 검사한다.
 import { describe, expect, it } from "vitest";
 import { IntroSession } from "../src/top/intro";
-import { findFollowButton, pluginsFromData, profileImages, readPlotProfile, readRich, richText, sanitizeSvg, type RichNode } from "../src/top/plotProfile";
+import { findFollowButton, pluginsFromData, profileImages, readPlotProfile, readRich, richText, sanitizeSvg, type RichNode } from "../src/top/plot/plotProfile";
 
 const html = `
   <img src="https://image.zeta-ai.io/plot-cover-image/p/cover.png?w=3840">

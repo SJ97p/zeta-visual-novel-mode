@@ -1,9 +1,9 @@
 // 플롯 프로필(타이틀) 페이지 읽기. 이 페이지는 iframe이 아니라 바깥 페이지(zeta-ai.io/<locale>/plots/<id>/profile)라
 // 현재 문서에서 바로 읽거나, 대화방에서는 같은 주소의 HTML을 받아 같은 방법으로 읽는다(서버가 내용을 HTML에 담아 보낸다).
 // 셀렉터 근거: Docs/ZetaDom.md "플롯 프로필".
-import { originalImage } from "../zeta/imageUrl";
-import { parseMarkdown } from "../zeta/markdown";
-import type { Block, Paragraph } from "../zeta/transcript";
+import { originalImage } from "../../zeta/imageUrl";
+import { parseMarkdown } from "../../zeta/markdown";
+import type { Block, Paragraph } from "../../zeta/transcript";
 
 const PROFILE_SEL = {
   sectionTitle: "h3",
@@ -90,6 +90,7 @@ export interface Chip {
   icon: string | null;
 }
 
+/** 플롯 프로필 페이지에서 읽은 제목·소개·등장인물·칩을 담는다. 구현: SJ97p */
 export interface PlotProfile {
   plotId: string;
   title: string;
@@ -108,34 +109,6 @@ export interface PlotProfile {
   /** 소개: 글은 서술 블록, 이미지는 이미지 블록(재생기가 CG로 보여 준다). */
   intro: Block[];
   characters: PlotCharacter[];
-}
-
-export function plotIdFromPath(pathname: string): string | null {
-  return pathname.match(/\/plots\/([0-9a-f-]{36})/)?.[1] ?? null;
-}
-
-/** 지금 문서의 <link rel="canonical">(대화방에서는 그 방 플롯의 프로필 주소)에서 플롯 id를 읽는다. */
-export function canonicalPlotId(doc: Document): string | null {
-  return plotIdFromPath(doc.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? "");
-}
-
-/**
- * 대화방의 플롯 id. 서버 HTML에는 없고 화면이 그려진 뒤 canonical에만 생긴다.
- * 제타는 페이지 이동 없이 주소만 바꾸므로 방에 들어온 직후의 canonical은 이전 페이지 값일 수 있다
- * (실제로 이전 방의 플롯을 잡은 적 있음). 그래서 들어온 순간 값(previous)에서 바뀌기를 기다리고,
- * 끝내 안 바뀌면 같은 플롯의 다른 방으로 보고 그 값을 쓴다.
- */
-export function waitRoomPlotId(previous: string | null, timeoutMs = 3000): Promise<string | null> {
-  return new Promise((resolve) => {
-    const started = performance.now();
-    const loop = () => {
-      const id = canonicalPlotId(document);
-      if (id && id !== previous) return resolve(id);
-      if (performance.now() - started > timeoutMs) return resolve(id);
-      setTimeout(loop, 100);
-    };
-    loop();
-  });
 }
 
 export async function fetchPlotProfile(plotId: string): Promise<PlotProfile | null> {

@@ -9,7 +9,7 @@ import { stageAt, type Stage } from "../script/stage";
 import { debugLog, logTranscript } from "./debugLog";
 import { EpisodeFlow } from "./episodeFlow";
 import type { BackgroundView } from "./overlay";
-import type { PlotProfile } from "./plotProfile";
+import type { PlotProfile } from "./plot/plotProfile";
 import { preloadAll } from "./images/preload";
 import { SuggestionState } from "./suggestions";
 import { resolveBackground } from "./views";

@@ -1,6 +1,6 @@
-// 바깥 페이지가 지금 어느 화면인지. 제타는 페이지 이동 없이 주소만 바꾸므로(SPA) 주소로 판별한다.
-import { plotIdFromPath } from "./plotProfile";
+// 바깥 페이지가 지금 어느 화면인지와 그 화면의 플롯 id. 제타는 페이지 이동 없이 주소만 바꾸므로(SPA) 주소로 판별한다.
 
+/** 주소로 판별한 지금 바깥 페이지(대화방·플롯 프로필·그 밖)를 담는다. 구현: SJ97p */
 export type Page = { kind: "room"; path: string } | { kind: "profile"; plotId: string } | { kind: "other" };
 
 export function pageFromPath(pathname: string): Page {
@@ -15,4 +15,32 @@ export function launcherLabel(page: Page, enabled: boolean, introShowing: boolea
   if (page.kind === "room") return enabled ? null : "미연시 모드";
   if (page.kind === "profile") return introShowing ? null : "미연시로 시작";
   return null;
+}
+
+export function plotIdFromPath(pathname: string): string | null {
+  return pathname.match(/\/plots\/([0-9a-f-]{36})/)?.[1] ?? null;
+}
+
+/** 지금 문서의 <link rel="canonical">(대화방에서는 그 방 플롯의 프로필 주소)에서 플롯 id를 읽는다. */
+export function canonicalPlotId(doc: Document): string | null {
+  return plotIdFromPath(doc.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? "");
+}
+
+/**
+ * 대화방의 플롯 id. 서버 HTML에는 없고 화면이 그려진 뒤 canonical에만 생긴다.
+ * 제타는 페이지 이동 없이 주소만 바꾸므로 방에 들어온 직후의 canonical은 이전 페이지 값일 수 있다
+ * (실제로 이전 방의 플롯을 잡은 적 있음). 그래서 들어온 순간 값(previous)에서 바뀌기를 기다리고,
+ * 끝내 안 바뀌면 같은 플롯의 다른 방으로 보고 그 값을 쓴다.
+ */
+export function waitRoomPlotId(previous: string | null, timeoutMs = 3000): Promise<string | null> {
+  return new Promise((resolve) => {
+    const started = performance.now();
+    const loop = () => {
+      const id = canonicalPlotId(document);
+      if (id && id !== previous) return resolve(id);
+      if (performance.now() - started > timeoutMs) return resolve(id);
+      setTimeout(loop, 100);
+    };
+    loop();
+  });
 }

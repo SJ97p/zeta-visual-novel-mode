@@ -6,8 +6,8 @@ import { loadStandingMode, saveStandingMode, standingMode } from "./images/cutou
 import { logPlayer } from "./debugLog";
 import { IntroSession, introMode } from "./intro";
 import { Overlay } from "./overlay";
-import { launcherLabel, pageFromPath, type Page } from "./page";
-import { canonicalPlotId, clickStartChat, fetchPlotProfile, findFollowButton, profileImages, readPlotProfile, readRenderedPlugins, rememberChips, waitRoomPlotId, withRememberedChips, type PlotProfile } from "./plotProfile";
+import { canonicalPlotId, launcherLabel, pageFromPath, waitRoomPlotId, type Page } from "./page";
+import { clickStartChat, fetchPlotProfile, findFollowButton, profileImages, readPlotProfile, readRenderedPlugins, rememberChips, withRememberedChips, type PlotProfile } from "./plot/plotProfile";
 import { preloadAll } from "./images/preload";
 import { isPreparing, isTitleSkipped, missingImages, prepare, setTitleSkipped } from "./prepare";
 import { RoomSession } from "./room";

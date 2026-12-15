@@ -9,7 +9,7 @@ import type { Player } from "../script/player";
 import type { Stage } from "../script/stage";
 import { BacklogPanel, type BacklogView } from "./backlog";
 import { getCutout, type StandingMode } from "./images/cutout";
-import { sanitizeSvg, type Chip, type RichNode } from "./plotProfile";
+import { sanitizeSvg, type Chip, type RichNode } from "./plot/plotProfile";
 import css from "./overlay.css";
 import { preload } from "./images/preload";
 

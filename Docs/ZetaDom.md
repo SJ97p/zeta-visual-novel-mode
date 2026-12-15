@@ -113,7 +113,7 @@
 - 플러그인을 고르면 포털 안에 `div[role="dialog"][aria-modal="true"][aria-label=<플러그인 이름>]`이 열린다(예: 휴대폰 몰래 보기, `[data-testid="phone-peek-panel"]`). 닫으면 사라진다 → 포털 규칙으로 함께 처리된다.
 
 ## 플롯 프로필(타이틀) 페이지
-- 바깥 페이지 `/<locale>/plots/<plotId>/profile`(대화방에서 오면 `?fromRoom=true`). 서버가 보내는 HTML에 아래 내용이 모두 들어 있어 `fetch` + `DOMParser`로도 같은 셀렉터로 읽힌다(대화방에서 바로 들어온 경우). 읽기 코드: `src/top/plotProfile.ts`.
+- 바깥 페이지 `/<locale>/plots/<plotId>/profile`(대화방에서 오면 `?fromRoom=true`). 서버가 보내는 HTML에 아래 내용이 모두 들어 있어 `fetch` + `DOMParser`로도 같은 셀렉터로 읽힌다(대화방에서 바로 들어온 경우). 읽기 코드: `src/top/plot/plotProfile.ts`.
 - 머리 부분: 해시태그 링크(`a[href*="/search?keyword="]`) 줄의 부모가 차례로 제목 · 한 줄 소개(`p`) · 태그 줄 · 배지 줄(언리밋·대화 수 "24.0만"·추천 대화 프로필·설정집·댓글 수, 칩 = `[class*="rounded-6"]`) · 플러그인 칩 줄(화면에서만) · 제작자 줄(아이콘 링크, "닉네임"·"@핸들" 링크, 배지 예: Contest Winner, 로그인 시 "팔로우/팔로잉" 버튼) · 댓글 안내를 담는다. 서버 HTML에서는 첫 `h3`도 제목이지만 화면에서는 아니다.
 - 배지·칩마다 SVG 아이콘이 들어 있다(서버 HTML의 배지 줄에도 있음). 플러그인 칩 줄은 화면에서만 생기지만, 서버 HTML에 함께 오는 데이터의 **첫 `plugins` 배열**이 이 플롯의 플러그인 id 목록이고 순서도 칩 줄과 같다(뒤의 배열은 추천 플롯). 확인한 id → 칩 이름: anonymous-board 게시판, zetagram 제타그램, character-diary 일기, cartoonify 웹툰, dream 꿈, ending 엔딩, message 메시지, phone-peek 휴대폰 몰래 보기, rank-chart 티어. 달력·시계·주사위·BGM·퀘스트의 id는 미확인. 대화방에서는 이 데이터로 먼저 보여 주고, 같은 사이트의 프로필 페이지를 보이지 않는 프레임으로 열어 그려진 칩 줄(아이콘 포함)을 읽어 바꾼다(`readRenderedPlugins`, 실측 약 0.7초). 플러그인 칩 아이콘은 `stroke="currentColor"` SVG.
 - 표지: `img`(src/srcset)에 `plot-cover-image/`.
