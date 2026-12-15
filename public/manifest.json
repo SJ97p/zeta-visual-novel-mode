@@ -19,7 +19,7 @@
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://frame.pingpong.ai/v1/index.html*"],
+      "matches": ["https://frame.pingpong.ai/*/index.html*"],
       "js": ["frame.js"],
       "all_frames": true,
       "run_at": "document_idle"

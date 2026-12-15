@@ -23,7 +23,7 @@
 조사일 2026-12-01. 도구: `tools/dom-probe/`(개발용 익스텐션, iframe HTML 스냅샷). 제타가 업데이트되면 바뀔 수 있으니 셀렉터는 이 문서와 코드의 셀렉터 모음 한 곳에서만 관리한다.
 
 ## 페이지 구조
-- `zeta-ai.io/ko/rooms/<roomId>`(Next.js)는 겉 틀이다. 대화 화면 전체(헤더·메시지·입력창·바텀시트)는 `iframe[name^="zeta-scene-"]`, `src=https://frame.pingpong.ai/v1/index.html#run=<id>&host=https://zeta-ai.io` 안에 그려진다.
+- `zeta-ai.io/ko/rooms/<roomId>`(Next.js)는 겉 틀이다. 대화 화면 전체(헤더·메시지·입력창·바텀시트)는 `iframe[name^="zeta-scene-"]`, `src=https://frame.pingpong.ai/<버전>/index.html#run=<id>&host=https://zeta-ai.io&locale=ko` 안에 그려진다. 버전 경로는 제타 업데이트로 바뀔 수 있다(2026-12-16 확인 값 `v2`). 그래서 확장은 `frame.js`를 `https://frame.pingpong.ai/*/index.html*`에서 실행한다.
 - iframe은 `sandbox="allow-scripts allow-same-origin"`, 크기는 가운데 세로 칸(예: 480px 폭) 그대로다. 다른 출처라 바깥 페이지 스크립트로는 안을 읽을 수 없다 → 익스텐션 콘텐츠 스크립트를 `frame.pingpong.ai`에 `all_frames: true`로 넣어야 한다(조사 도구로 동작 확인).
 - iframe 앱은 React. 바깥 ↔ iframe postMessage는 로드 때 `{"_custom_type_":"HTTP_CONFIG_INJECTED"}` 하나만 관찰됨(데이터는 iframe이 직접 받아 옴).
 - 모달·바텀시트는 `#portal-container`에 열린다.
