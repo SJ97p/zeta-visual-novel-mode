@@ -8,6 +8,7 @@ const KEEP_RADIUS = 6;
 /** 원본 그림의 왼쪽·오른쪽·위 테두리에서 이 비율만큼 알파를 0으로 서서히 줄인다(액자처럼 잘린 직선 경계 완화). 아래는 화면 밖으로 나가므로 그대로. */
 const FEATHER = 0.03;
 
+/** 누끼 모델이 낸 인물 확률을 반투명 잔상 없는 투명도로 바꾼다. 구현: SJ97p */
 export function refineMask(raw: Float32Array, w: number, h: number): Uint8ClampedArray {
   const soft = new Float32Array(raw.length);
   for (let i = 0; i < raw.length; i++) soft[i] = clamp01((raw[i]! - LOW) / (1 - 2 * LOW));

@@ -4,7 +4,8 @@ import * as ort from "onnxruntime-web/wasm";
 import type { CutoutResponse, OffscreenCutoutRequest } from "../messages/cutoutProtocol";
 import { fitBox, MODEL_SIZE, refineMask } from "./mask";
 
-/** 결과 캐시 이름. 후처리 방식을 바꾸면 숫자를 올린다(이전 결과를 쓰지 않게). */
+// 결과 캐시 이름. 후처리 방식을 바꾸면 숫자를 올린다(이전 결과를 쓰지 않게).
+/** offscreen 문서에서 누끼 모델을 한 장씩 돌리고 결과를 캐시에 보관해 돌려준다. 구현: SJ97p */
 const CACHE_NAME = "cutout-v1";
 
 /**
