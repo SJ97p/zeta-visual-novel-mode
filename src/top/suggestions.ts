@@ -1,6 +1,6 @@
 // 추천 답변(선택지) 상태. 화면은 유저가 원하는 상태(wanted)를 바로 따르고(누르는 즉시 반응),
 // 제타에는 클릭이 멈춘 뒤 최종 상태만 한 번 보낸다(연타해도 제타 번개 버튼이 여러 번 눌리지 않음).
-import type { Suggestions } from "../shared/protocol";
+import type { Suggestions } from "../messages/protocol";
 import type { ChoicesView } from "./overlay";
 
 const DEBOUNCE_MS = 200;

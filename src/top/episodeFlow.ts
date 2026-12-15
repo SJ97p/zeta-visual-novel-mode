@@ -2,7 +2,7 @@
 // 제타 "에피소드 변경" 창은 뒤에서 열어 두고 대신 누른다.
 // idle → asking(목록 받는 중) → choosing(선택지 표시) → switching(시작하기 누르고 오프닝 바뀌기 대기) → done.
 // 고르는 동안에는 대사를 재생하지 않고, 끝나면 onDone으로 알려 바뀐 오프닝을 처음부터 재생하게 한다. 한 방에서 한 번만 묻는다.
-import type { Episode, FrameEvent, TopCommand } from "../shared/protocol";
+import type { Episode, FrameEvent, TopCommand } from "../messages/protocol";
 import type { EpisodesView } from "./overlay";
 
 type Step = "idle" | "asking" | "choosing" | "switching" | "done";

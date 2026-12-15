@@ -1,7 +1,7 @@
 // offscreen 문서(익스텐션의 보이지 않는 페이지)에서 누끼 모델을 돌린다. 제타 페이지가 무거워지지 않게 여기서만 실행한다.
 // 이미지는 사용자 브라우저 밖으로 나가지 않는다. 결과는 Cache API에 보관해 다음부터 바로 쓴다.
 import * as ort from "onnxruntime-web/wasm";
-import type { CutoutResponse, OffscreenCutoutRequest } from "../shared/cutoutProtocol";
+import type { CutoutResponse, OffscreenCutoutRequest } from "../messages/cutoutProtocol";
 import { fitBox, MODEL_SIZE, refineMask } from "./mask";
 
 /** 결과 캐시 이름. 후처리 방식을 바꾸면 숫자를 올린다(이전 결과를 쓰지 않게). */

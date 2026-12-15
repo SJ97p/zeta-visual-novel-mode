@@ -1,6 +1,6 @@
 // 제타 "에피소드 변경" 창을 대신 조작한다(첫 장면에서 어떤 이야기로 시작할지 고르기).
 // 창 구조: Docs/ZetaDom.md "에피소드 변경". 카드를 넘기는 점은 버튼이 아니라서 가로 스크롤로 넘긴다.
-import type { Episode } from "../shared/protocol";
+import type { Episode } from "../messages/protocol";
 import type { Transcript } from "../zeta/transcript";
 import { waitFor } from "./actions";
 import { readBlocks, readTranscript } from "./reader";

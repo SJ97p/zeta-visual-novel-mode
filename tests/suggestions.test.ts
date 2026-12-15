@@ -1,6 +1,6 @@
 // 추천 상태: 화면은 누르는 즉시 반응하고, 제타에는 연타가 멈춘 뒤 최종 상태만 한 번 보내는지 검사한다.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Suggestions } from "../src/shared/protocol";
+import type { Suggestions } from "../src/messages/protocol";
 import { SuggestionState } from "../src/top/suggestions";
 
 const item = (text: string) => [{ kind: "speech" as const, runs: [{ text, strong: false }] }];

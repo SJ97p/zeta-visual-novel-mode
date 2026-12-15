@@ -1,6 +1,6 @@
 // 제타 대화 iframe(frame.pingpong.ai) 안에서 실행: 대화·추천·열린 창 상태를 읽어 바깥 페이지로 보내고,
 // 바깥 페이지의 명령을 제타 원래 UI 조작으로 바꾼다. 상태를 따로 들고 있지 않는다(원본은 제타 DOM).
-import { TOP_ORIGIN, unwrap, wrap, type FrameEvent, type TopCommand } from "../shared/protocol";
+import { TOP_ORIGIN, unwrap, wrap, type FrameEvent, type TopCommand } from "../messages/protocol";
 import { isBlocked, pickSuggestion, readSuggestions, send, setSuggestionsOpen } from "./actions";
 import { canChooseEpisode, closeEpisodes, openEpisodes, startEpisode } from "./episodes";
 import { History } from "./history";

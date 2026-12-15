@@ -2,6 +2,7 @@
 // 둘은 출처가 달라서 window.postMessage로 주고받고, 받는 쪽은 출처와 channel을 확인한다.
 import type { Block, Paragraph, Transcript } from "../zeta/transcript";
 
+/** 바깥 화면과 대화창이 주고받는 쪽지의 채널·출처·종류와 감싸기·풀기를 정한다. 구현: SJ97p */
 export const CHANNEL = "zeta-vn";
 export const TOP_ORIGIN = "https://zeta-ai.io";
 export const FRAME_ORIGIN = "https://frame.pingpong.ai";

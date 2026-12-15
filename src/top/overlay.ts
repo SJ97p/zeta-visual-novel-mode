@@ -2,7 +2,7 @@
 // 사용자 조작을 콜백으로 넘긴다. Shadow DOM 안에 그려 제타 페이지 스타일과 섞이지 않게 한다.
 // 잔렉을 줄이려고: 모든 요소는 처음에 한 번만 만들어 재사용하고, 바뀐 부분만 고치며,
 // 이미지는 미리 받아 둔(preload) 것만 갈아 끼운다(받는 동안에는 이전 그림을 유지).
-import type { Episode } from "../shared/protocol";
+import type { Episode } from "../messages/protocol";
 import type { Block, Paragraph, Run } from "../zeta/transcript";
 import type { Line, Speaker } from "../script/lines";
 import type { Player } from "../script/player";

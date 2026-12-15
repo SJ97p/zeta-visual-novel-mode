@@ -1,6 +1,6 @@
 // 에피소드 고르기 흐름: idle → asking → choosing → switching → done, 그리고 고를 것이 없을 때 바로 끝나는지 검사한다.
 import { describe, expect, it } from "vitest";
-import type { Episode, TopCommand } from "../src/shared/protocol";
+import type { Episode, TopCommand } from "../src/messages/protocol";
 import { EpisodeFlow } from "../src/top/episodeFlow";
 
 const ep = (title: string): Episode => ({ title, subtitle: "", preview: [] });

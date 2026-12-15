@@ -1,7 +1,7 @@
 // 대화방 하나의 상태: 재생 위치(Player), iframe이 보낸 대화·막힘, 추천, 에피소드 고르기, 이 방 플롯의 프로필.
 // 방이 바뀌면 main이 새로 만든다 — 상태를 하나씩 초기화하지 않으므로 새 상태를 더해도 초기화를 빠뜨릴 일이 없다.
 // iframe과의 통신(명령 보내기·소식 받기)도 방 단위다(새 방의 iframe은 다시 준비될 때까지 명령을 받지 못한다).
-import { FRAME_ORIGIN, wrap, type FrameEvent, type TopCommand } from "../shared/protocol";
+import { FRAME_ORIGIN, wrap, type FrameEvent, type TopCommand } from "../messages/protocol";
 import type { Transcript } from "../zeta/transcript";
 import { Player } from "../script/player";
 import { backgroundAt } from "../script/scene";
