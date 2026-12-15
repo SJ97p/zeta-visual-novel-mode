@@ -1,6 +1,6 @@
 // 미연시 재생 상태(어느 줄을 몇 글자까지 보여 주는지). DOM을 모르고, 시간은 tick(ms)으로만 흐른다.
 // 대화 원본은 제타 DOM이고 여기에는 그 읽기 결과(lines)와 "어디까지 봤는지"만 있다.
-import type { Transcript } from "../shared/transcript";
+import type { Transcript } from "../zeta/transcript";
 import { toLines, withReplyIds, type Line } from "./lines";
 
 export type Phase =

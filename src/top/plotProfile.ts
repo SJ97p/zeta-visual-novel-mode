@@ -1,9 +1,9 @@
 // 플롯 프로필(타이틀) 페이지 읽기. 이 페이지는 iframe이 아니라 바깥 페이지(zeta-ai.io/<locale>/plots/<id>/profile)라
 // 현재 문서에서 바로 읽거나, 대화방에서는 같은 주소의 HTML을 받아 같은 방법으로 읽는다(서버가 내용을 HTML에 담아 보낸다).
 // 셀렉터 근거: Docs/ZetaDom.md "플롯 프로필".
-import { parseMarkdown } from "../shared/markdown";
-import type { Block, Paragraph } from "../shared/transcript";
-import { originalImage } from "../script/lines";
+import { originalImage } from "../zeta/imageUrl";
+import { parseMarkdown } from "../zeta/markdown";
+import type { Block, Paragraph } from "../zeta/transcript";
 
 const PROFILE_SEL = {
   sectionTitle: "h3",

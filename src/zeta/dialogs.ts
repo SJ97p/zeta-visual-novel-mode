@@ -6,7 +6,8 @@ const DIALOG = '[role="dialog"], [role="alertdialog"], [aria-modal="true"], dial
 /** 이보다 작으면 창이 아니라 숨겨 둔 틀로 본다(px). */
 const MIN_SIZE = 40;
 
-/** 화면에 보이는 대화상자 하나(없으면 null). skip에 맞는 요소(직접 대신 다루는 창 등)는 빼고 본다. */
+// 화면에 보이는 대화상자 하나(없으면 null). skip에 맞는 요소(직접 대신 다루는 창 등)는 빼고 본다.
+/** 화면에 떠 있는 대화상자(광고·안내·결제 창)를 찾는다. 구현: SJ97p */
 export function findOpenDialog(root: ParentNode, skip?: string): HTMLElement | null {
   for (const el of root.querySelectorAll<HTMLElement>(DIALOG)) {
     if (skip && (el.closest(skip) || el.querySelector(skip))) continue;

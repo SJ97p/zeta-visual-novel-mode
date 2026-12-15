@@ -1,6 +1,6 @@
 // 바깥 페이지(zeta-ai.io)에서 실행: 페이지 판별·켜짐·로딩 연출을 정하고, 매 프레임 상태를 Overlay에 그린다.
 // 상태 소유: 대화 내용 = 제타 DOM(iframe이 읽어 보냄), 대화방 하나의 상태 = RoomSession, 켜짐·로딩 연출·페이지 = 여기.
-import { findOpenDialog, findPortalLayer } from "../shared/dialogs";
+import { findOpenDialog, findPortalLayer } from "../zeta/dialogs";
 import { FRAME_ORIGIN, unwrap, type FrameEvent } from "../shared/protocol";
 import { loadStandingMode, saveStandingMode, standingMode } from "./cutout";
 import { logPlayer } from "./debugLog";

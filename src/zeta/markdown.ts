@@ -3,6 +3,7 @@
 // 그때와 유저가 쓴 원문 메시지를 이 함수로 읽는다. 닫히지 않은 *는 줄 끝까지 묘사로 본다.
 import type { Paragraph, Run } from "./transcript";
 
+/** 제타 원문 표기(*묘사*, **강조**)를 단락 목록으로 바꾼다. 구현: SJ97p */
 export function parseMarkdown(text: string): Paragraph[] {
   const result: Paragraph[] = [];
 

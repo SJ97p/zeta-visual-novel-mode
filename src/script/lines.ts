@@ -1,5 +1,6 @@
 // Transcript(블록) → 미연시 대본(한 번에 한 줄씩 보여 줄 단위). 순수 함수만 둔다.
-import type { Block, Run, Transcript } from "../shared/transcript";
+import { originalImage } from "../zeta/imageUrl";
+import type { Block, Run, Transcript } from "../zeta/transcript";
 import { emotionOf, type Emotion } from "./emotion";
 
 export interface Speaker {
@@ -82,11 +83,6 @@ function blockToLines(block: Block): Line[] {
 export function standingImage(avatarUrl: string | null): string | null {
   if (!avatarUrl || avatarUrl.includes("/user-plot-chat-profile-image/")) return null;
   return originalImage(avatarUrl);
-}
-
-/** 제타 이미지 주소의 크기 쿼리(?w=64 등)를 빼면 원본을 받는다(Docs/ZetaDom.md "이미지 주소"). */
-export function originalImage(url: string): string {
-  return url.split("?")[0] ?? url;
 }
 
 /** 한 줄로 보여 주기에 적당한 최대 글자 수. 문장이 이보다 길면 쉼표·공백에서 한 번 더 자른다. */

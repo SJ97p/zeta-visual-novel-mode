@@ -2,7 +2,7 @@
 // 소개글은 대화와 같은 재생기(Player)로 튼다 — 같은 진행·타이핑·Auto 규칙을 그대로 쓴다.
 // 등장인물은 대사창이 아니라 인물 카드(일러스트·이름·설명 전체)로 한 명씩 넘긴다.
 // "quick"은 타이틀을 생략한 플롯에서 준비할 것만 있을 때 쓰는 짧은 로딩(진행 상황만 보이고 끝나면 바로 시작).
-import type { Transcript } from "../shared/transcript";
+import type { Transcript } from "../zeta/transcript";
 import { Player } from "../script/player";
 import type { PlotCharacter, PlotProfile } from "./plotProfile";
 import type { Progress } from "./prepare";

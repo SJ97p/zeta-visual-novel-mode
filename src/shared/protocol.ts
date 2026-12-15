@@ -1,6 +1,6 @@
 // iframe(frame) ↔ 바깥 페이지(top) 사이의 메시지 약속.
 // 둘은 출처가 달라서 window.postMessage로 주고받고, 받는 쪽은 출처와 channel을 확인한다.
-import type { Block, Paragraph, Transcript } from "./transcript";
+import type { Block, Paragraph, Transcript } from "../zeta/transcript";
 
 export const CHANNEL = "zeta-vn";
 export const TOP_ORIGIN = "https://zeta-ai.io";

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // 대화방 상태: 켤 때 최신으로 다시 시작, 백로그에서 고른 줄·처음부터 재생.
 import { describe, expect, it } from "vitest";
-import type { Block, Transcript } from "../src/shared/transcript";
+import type { Block, Transcript } from "../src/zeta/transcript";
 import { RoomSession } from "../src/top/room";
 import { backlogView } from "../src/top/views";
 

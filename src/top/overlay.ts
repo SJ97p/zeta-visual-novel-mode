@@ -3,7 +3,7 @@
 // 잔렉을 줄이려고: 모든 요소는 처음에 한 번만 만들어 재사용하고, 바뀐 부분만 고치며,
 // 이미지는 미리 받아 둔(preload) 것만 갈아 끼운다(받는 동안에는 이전 그림을 유지).
 import type { Episode } from "../shared/protocol";
-import type { Block, Paragraph, Run } from "../shared/transcript";
+import type { Block, Paragraph, Run } from "../zeta/transcript";
 import type { Line, Speaker } from "../script/lines";
 import type { Player } from "../script/player";
 import type { Stage } from "../script/stage";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Block, Transcript } from "../src/shared/transcript";
+import type { Block, Transcript } from "../src/zeta/transcript";
 import { emotionOf } from "../src/script/emotion";
 import { splitSentences, standingImage, toLines, type Line } from "../src/script/lines";
 import { backgroundAt } from "../src/script/scene";

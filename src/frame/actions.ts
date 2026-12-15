@@ -1,6 +1,6 @@
 // 제타 원래 UI를 대신 조작한다. 제타의 동작(전송·과금·횟수 제한)을 그대로 거치도록 버튼을 누르는 방식만 쓴다.
 import type { Suggestions } from "../shared/protocol";
-import { findOpenDialog } from "../shared/dialogs";
+import { findOpenDialog } from "../zeta/dialogs";
 import { readParagraphs } from "./reader";
 import { SEL } from "./selectors";
 

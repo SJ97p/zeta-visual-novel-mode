@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Block, Transcript } from "../src/shared/transcript";
+import type { Block, Transcript } from "../src/zeta/transcript";
 import { Player } from "../src/script/player";
 
 const said = (id: string, speaker: string, text: string, user = false): Block => ({

@@ -26,6 +26,7 @@ export type Block =
   | { kind: "image"; id: string; url: string; width: number; height: number }
   | { kind: "unknown"; id: string; text: string };
 
+/** 제타 대화 화면에서 읽은 대화(방 제목, 말 목록, 생성 중 여부)를 담는다. 구현: SJ97p */
 export interface Transcript {
   roomTitle: string;
   /** 오래된 것 → 최신 순서. 지금 그려진 말 + iframe이 이번 접속에서 본 말(가상 스크롤로 사라져도 남긴다 — frame/history.ts). */

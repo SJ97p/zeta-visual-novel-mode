@@ -2,7 +2,7 @@
 // 켜기: 제타 탭 콘솔에서 localStorage.setItem("zeta-vn-debug", "1") 후 새로고침. 끄기: removeItem.
 // 꺼내기: 콘솔에서 copy(localStorage.getItem("zeta-vn-debug-log")) → 붙여 넣기.
 // 콘텐츠 스크립트는 페이지와 변수는 나누지 않지만 localStorage(같은 출처)는 같이 쓰므로 그걸로 켜고 꺼낸다.
-import type { Transcript } from "../shared/transcript";
+import type { Transcript } from "../zeta/transcript";
 import type { Player } from "../script/player";
 
 const FLAG_KEY = "zeta-vn-debug";

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // 화면에 뜬 대화상자(광고·안내 창) 찾기. jsdom은 크기를 계산하지 않아 data-size로 크기를 흉내 낸다.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { findOpenDialog, findPortalLayer } from "../src/shared/dialogs";
+import { findOpenDialog, findPortalLayer } from "../src/zeta/dialogs";
 import { isBlocked } from "../src/frame/actions";
 
 beforeEach(() => {

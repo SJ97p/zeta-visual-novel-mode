@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from "vitest";
-import { parseMarkdown } from "../src/shared/markdown";
+import { parseMarkdown } from "../src/zeta/markdown";
 
 describe("parseMarkdown", () => {
   it("*묘사*와 대사를 나누고 **강조**를 표시한다", () => {

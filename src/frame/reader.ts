@@ -1,6 +1,6 @@
 ﻿// 제타 대화 DOM → Transcript. DOM을 읽기만 하고 바꾸지 않는다.
-import type { Block, Paragraph, Run, Transcript } from "../shared/transcript";
-import { parseMarkdown } from "../shared/markdown";
+import type { Block, Paragraph, Run, Transcript } from "../zeta/transcript";
+import { parseMarkdown } from "../zeta/markdown";
 import { SEL } from "./selectors";
 
 /** 대화 목록 행 하나를 읽은 것. index = data-index(대화 안 위치, 스크롤해도 바뀌지 않음 — Docs/ZetaDom.md). */
