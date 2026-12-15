@@ -28,7 +28,7 @@ const builds = [
     entryPoints: {
       frame: "src/frame/main.ts", // 제타 대화 iframe(frame.pingpong.ai) 안: 읽기·조작
       top: "src/top/main.ts", // 바깥 페이지(zeta-ai.io): 미연시 화면
-      background: "src/background.ts", // 서비스 워커: 누끼 요청 중계
+      background: "src/background/background.ts", // 서비스 워커: 누끼 요청 중계
     },
   },
   {
