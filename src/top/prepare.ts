@@ -1,8 +1,8 @@
 // 플롯 준비(캐시) 기록. "이 플롯의 어떤 이미지를 어떤 처리 방식으로 준비했는지"를 익스텐션 저장소에 남기고,
 // 기록에 없는 이미지(새로 생겼거나 바뀐 것)만 준비한다(Docs/Intent/VisualNovelMode.md 기능 요구 10).
 // 처리 방식(스탠딩 품질 모드·버전)이 바뀌면 모든 이미지를 다시 준비한다.
-import { getCutout, type StandingMode } from "./cutout";
-import { preload } from "./preload";
+import { getCutout, type StandingMode } from "./images/cutout";
+import { preload } from "./images/preload";
 
 /**
  * 준비 처리 방식. 모드마다 다르고, 처리 내용을 바꾸면 숫자를 올린다 → 해당 모드의 모든 플롯이 한 번씩 다시 준비된다.

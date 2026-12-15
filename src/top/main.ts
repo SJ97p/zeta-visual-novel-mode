@@ -2,13 +2,13 @@
 // 상태 소유: 대화 내용 = 제타 DOM(iframe이 읽어 보냄), 대화방 하나의 상태 = RoomSession, 켜짐·로딩 연출·페이지 = 여기.
 import { findOpenDialog, findPortalLayer } from "../zeta/dialogs";
 import { FRAME_ORIGIN, unwrap, type FrameEvent } from "../messages/protocol";
-import { loadStandingMode, saveStandingMode, standingMode } from "./cutout";
+import { loadStandingMode, saveStandingMode, standingMode } from "./images/cutout";
 import { logPlayer } from "./debugLog";
 import { IntroSession, introMode } from "./intro";
 import { Overlay } from "./overlay";
 import { launcherLabel, pageFromPath, type Page } from "./page";
 import { canonicalPlotId, clickStartChat, fetchPlotProfile, findFollowButton, profileImages, readPlotProfile, readRenderedPlugins, rememberChips, waitRoomPlotId, withRememberedChips, type PlotProfile } from "./plotProfile";
-import { preloadAll } from "./preload";
+import { preloadAll } from "./images/preload";
 import { isPreparing, isTitleSkipped, missingImages, prepare, setTitleSkipped } from "./prepare";
 import { RoomSession } from "./room";
 import { introView, roomView } from "./views";

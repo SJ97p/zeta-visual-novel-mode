@@ -8,10 +8,10 @@ import type { Line, Speaker } from "../script/lines";
 import type { Player } from "../script/player";
 import type { Stage } from "../script/stage";
 import { BacklogPanel, type BacklogView } from "./backlog";
-import { getCutout, type StandingMode } from "./cutout";
+import { getCutout, type StandingMode } from "./images/cutout";
 import { sanitizeSvg, type Chip, type RichNode } from "./plotProfile";
 import css from "./overlay.css";
-import { preload } from "./preload";
+import { preload } from "./images/preload";
 
 export interface OverlayHandlers {
   advance(): void;

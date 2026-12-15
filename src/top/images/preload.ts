@@ -5,7 +5,8 @@
 const images = new Map<string, HTMLImageElement>();
 const jobs = new Map<string, Promise<boolean>>();
 
-/** 받아서 디코딩까지 끝나면 true, 실패하면 false. 같은 주소는 한 번만 받는다. */
+// 받아서 디코딩까지 끝나면 true, 실패하면 false. 같은 주소는 한 번만 받는다.
+/** 이미지를 미리 받아 디코딩까지 끝내 두고, 같은 주소는 한 번만 받는다. 구현: SJ97p */
 export function preload(url: string): Promise<boolean> {
   let job = jobs.get(url);
   if (!job) {

@@ -1,8 +1,9 @@
 // 제타 페이지 쪽 누끼 요청과 스탠딩 품질 설정.
 // 실제 처리는 offscreen 문서가 하고(src/cutout/offscreen.ts), 결과(투명 WebP data URL)는 여기서 기억해 다시 쓴다.
-import type { CutoutRequest, CutoutResponse } from "../messages/cutoutProtocol";
+import type { CutoutRequest, CutoutResponse } from "../../messages/cutoutProtocol";
 
-/** 스탠딩 품질: portrait = 저사양(가장자리만 흐린 초상화, 모델 없음) / cutout = 고품질(누끼, 모델 실행). */
+// 스탠딩 품질: portrait = 저사양(가장자리만 흐린 초상화, 모델 없음) / cutout = 고품질(누끼, 모델 실행).
+/** 스탠딩 품질(저사양 초상화·고품질 누끼)을 정하고 누끼 요청을 맡는다. 구현: SJ97p */
 export type StandingMode = "portrait" | "cutout";
 
 const MODE_KEY = "standingMode";

@@ -2,7 +2,7 @@
 import { backgroundAt, placeImageName, type Background } from "../script/scene";
 import type { Line } from "../script/lines";
 import type { BacklogEntry, BacklogView } from "./backlog";
-import type { StandingMode } from "./cutout";
+import type { StandingMode } from "./images/cutout";
 import type { IntroSession } from "./intro";
 import type { BackgroundView, ChoicesView, OverlayView } from "./overlay";
 import type { RoomSession } from "./room";
