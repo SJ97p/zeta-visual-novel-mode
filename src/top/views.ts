@@ -71,7 +71,9 @@ function spritesView(stage: Stage, standing: StandingMode): SpritesView {
 /** 인물 한 명의 스탠딩. 그림이 없으면 실루엣(null), 있으면 지금 쓸 수 있는 주소를 표(readyStanding)에 묻는다. */
 function spriteView(speaker: Speaker, listening: boolean, standing: StandingMode): SpriteView {
   const url = speaker.imageUrl;
-  const image = url ? readyStanding(url, standing) : null;
+  let image = url ? readyStanding(url, standing) : null;
+  // 고품질 누끼가 아직이면 원본을 초상화로 먼저 보여 준다(누끼가 오면 다음 프레임에 바뀐다).
+  if (url && image === undefined && standing === "cutout") image = readyStanding(url, "portrait");
   return { name: speaker.name, image, cutout: !!image && image !== url, listening };
 }
 
