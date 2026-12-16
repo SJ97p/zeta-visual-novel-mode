@@ -1,4 +1,4 @@
-// 스탠딩 배치 규칙(Docs/Intent/VisualNovelMode.md 기능 요구 7, "세부 기본값").
+// 스탠딩 배치 규칙.
 // 최근 화자 블록 RECENT개 안의 서로 다른 화자가 정확히 2명이면 양옆, 아니면 지금 화자 한 명을 가운데.
 import type { Line, Speaker } from "./lines";
 

@@ -1,4 +1,4 @@
-// 장면 공용 배경 규칙(Docs/Intent/VisualNovelMode.md 기능 요구 11).
+// 장면 공용 배경 규칙.
 // 서술·대사의 장소·시간 단어로 배경을 고른다. 한 번 정해진 장소·시간은 다음 단서가 나올 때까지 유지한다.
 // 단어 표에 한 줄 추가하면 규칙이 늘어난다. 이미지는 public/backgrounds/<place>-<time>.webp.
 import type { Line } from "./lines";
