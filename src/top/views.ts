@@ -4,8 +4,10 @@ import type { Line } from "../script/lines";
 import type { BacklogEntry, BacklogView } from "./backlog";
 import type { StandingMode } from "./images/cutout";
 import type { IntroSession } from "./intro/introSession";
-import type { BackgroundView, ChoicesView, OverlayView } from "./overlay";
-import type { RoomSession } from "./room";
+import type { BackgroundView, ChoicesView, EpisodesView, OverlayView } from "./overlay";
+import type { EpisodeFlow } from "./room/episodeFlow";
+import type { RoomSession } from "./room/room";
+import type { SuggestionState } from "./room/suggestions";
 
 /** 배경 규칙 결과 → 실제 이미지 주소. 공용 배경은 익스텐션에 들어 있는 파일이고, 못 받으면 플롯 표지로 대신한다. */
 export function resolveBackground(bg: Background, cover: string | null): BackgroundView {
@@ -23,12 +25,34 @@ export function roomView(room: RoomSession, visible: boolean, launcher: string |
     title: room.transcript?.roomTitle ?? "",
     player: room.player,
     stage,
-    background,
-    choices: room.suggestions.view,
-    episodes: room.episodes.view,
+    background: resolveBackground(background, room.profile?.coverUrl ?? null),
+    choices: choicesView(room.suggestions),
+    episodes: episodesView(room.episodes),
     backlog: room.backlogOpen ? backlogView(room) : null,
     standing,
   };
+}
+
+/** 제타 추천은 3칸. 아직 생성 중인 칸은 빈 카드로 채운다. */
+const SUGGESTION_SLOTS = 3;
+
+/** 추천 상태 → 선택지 화면. 펼쳤고 아직 만드는 중이면 남은 칸을 빈 카드로 채운다. */
+export function choicesView(s: SuggestionState): ChoicesView {
+  const items = s.items;
+  return {
+    visible: s.open,
+    items,
+    pending: s.open && s.generating ? Math.max(0, SUGGESTION_SLOTS - items.length) : 0,
+    remaining: s.remaining,
+    label: s.label,
+  };
+}
+
+/** 에피소드 고르기 → 선택지 화면. 목록을 받는 중·바꾸는 중이면 기다림 표시, 고르는 중이 아니면 null. */
+export function episodesView(flow: EpisodeFlow): EpisodesView | null {
+  if (!flow.choosing) return null;
+  const options = flow.options;
+  return options ? { items: options, busy: false } : { items: [], busy: true };
 }
 
 /** 백로그 한 줄의 글 최대 길이. 넘으면 말줄임표. */

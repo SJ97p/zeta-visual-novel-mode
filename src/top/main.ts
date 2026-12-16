@@ -8,8 +8,8 @@ import { IntroDirector } from "./intro/introDirector";
 import { Overlay } from "./overlay";
 import { canonicalPlotId, launcherLabel, pageFromPath, waitRoomPlotId, type Page } from "./page";
 import { fetchPlotProfile, findFollowButton, readPlotProfile, readRenderedPlugins, rememberChips, withRememberedChips } from "./plot/plotProfile";
-import { RoomSession } from "./room";
-import { introView, roomView } from "./views";
+import { RoomSession } from "./room/room";
+import { choicesView, introView, roomView } from "./views";
 
 const ENABLED_KEY = "zeta-vn-enabled";
 
@@ -185,7 +185,7 @@ function step(now: number) {
           // 팔로우는 플롯 프로필 화면에서 시작했을 때만(제타의 실제 팔로우 버튼이 그 화면에 있다).
           follow: intro.fromProfile && page.kind === "profile" ? (findFollowButton(document)?.textContent?.trim() ?? null) : null,
           titleSkipped: intro.titleSkipped,
-          choices: room.suggestions.view,
+          choices: choicesView(room.suggestions),
           standing: standingMode(),
         })
       : roomView(room, roomVisible, launcherLabel(page, enabled, !!intro.session), standingMode());

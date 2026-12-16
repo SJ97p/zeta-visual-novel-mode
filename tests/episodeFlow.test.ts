@@ -1,7 +1,8 @@
 // 에피소드 고르기 흐름: idle → asking → choosing → switching → done, 그리고 고를 것이 없을 때 바로 끝나는지 검사한다.
 import { describe, expect, it } from "vitest";
 import type { Episode, TopCommand } from "../src/messages/protocol";
-import { EpisodeFlow } from "../src/top/episodeFlow";
+import { EpisodeFlow } from "../src/top/room/episodeFlow";
+import { episodesView } from "../src/top/views";
 
 const ep = (title: string): Episode => ({ title, subtitle: "", preview: [] });
 
@@ -28,10 +29,10 @@ describe("EpisodeFlow", () => {
     flow.receive({ type: "episodeChoice", available: true });
     flow.maybeAsk();
     expect(sent).toEqual([{ type: "openEpisodes" }]);
-    expect(flow.view).toEqual({ items: [], busy: true });
+    expect(episodesView(flow)).toEqual({ items: [], busy: true });
 
     flow.receive({ type: "episodes", items: [ep("A"), ep("B")], current: 0 });
-    expect(flow.view).toEqual({ items: [ep("A"), ep("B")], busy: false });
+    expect(episodesView(flow)).toEqual({ items: [ep("A"), ep("B")], busy: false });
 
     flow.pick(1);
     expect(sent.at(-1)).toEqual({ type: "startEpisode", index: 1 });
@@ -63,6 +64,6 @@ describe("EpisodeFlow", () => {
     flow.receive({ type: "episodes", items: [ep("A")], current: 0 });
     expect(sent.at(-1)).toEqual({ type: "closeEpisodes" });
     expect(done()).toBe(1);
-    expect(flow.view).toBeNull();
+    expect(episodesView(flow)).toBeNull();
   });
 });

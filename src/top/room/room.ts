@@ -1,23 +1,22 @@
 // 대화방 하나의 상태: 재생 위치(Player), iframe이 보낸 대화·막힘, 추천, 에피소드 고르기, 이 방 플롯의 프로필.
 // 방이 바뀌면 main이 새로 만든다 — 상태를 하나씩 초기화하지 않으므로 새 상태를 더해도 초기화를 빠뜨릴 일이 없다.
 // iframe과의 통신(명령 보내기·소식 받기)도 방 단위다(새 방의 iframe은 다시 준비될 때까지 명령을 받지 못한다).
-import { FRAME_ORIGIN, wrap, type FrameEvent, type TopCommand } from "../messages/protocol";
-import type { Transcript } from "../zeta/transcript";
-import { Player } from "../script/player";
-import { backgroundAt } from "../script/scene";
-import { stageAt, type Stage } from "../script/stage";
-import { debugLog, logTranscript } from "./debugLog";
+import { FRAME_ORIGIN, wrap, type FrameEvent, type TopCommand } from "../../messages/protocol";
+import type { Transcript } from "../../zeta/transcript";
+import { Player } from "../../script/player";
+import { backgroundAt, type Background } from "../../script/scene";
+import { stageAt, type Stage } from "../../script/stage";
+import { debugLog, logTranscript } from "../debugLog";
 import { EpisodeFlow } from "./episodeFlow";
-import type { BackgroundView } from "./overlay";
-import type { PlotProfile } from "./plot/plotProfile";
-import { preloadAll } from "./images/preload";
+import type { PlotProfile } from "../plot/plotProfile";
+import { preloadAll } from "../images/preload";
 import { SuggestionState } from "./suggestions";
-import { resolveBackground } from "./views";
 
 function findSceneFrame(): HTMLIFrameElement | null {
   return document.querySelector<HTMLIFrameElement>('iframe[name^="zeta-scene-"]');
 }
 
+/** 대화방 하나의 상태(재생기·대화·막힘·추천·에피소드·백로그)를 들고 대화창과 쪽지를 주고받는다. 구현: SJ97p */
 export class RoomSession {
   player = new Player();
   transcript: Transcript | null = null;
@@ -42,7 +41,7 @@ export class RoomSession {
    * 그 전에는 iframe 출처가 아직 달라 브라우저가 전달을 거절하고 경고를 남긴다(불러오면 iframe이 스스로 상태를 보내므로 놓칠 것은 없다).
    */
   private frameReady = false;
-  private sceneCache = { lines: null as unknown, index: -2, cover: null as string | null, stage: stageAt([], -1), background: resolveBackground({ kind: "none" }, null) };
+  private sceneCache = { lines: null as unknown, index: -2, stage: stageAt([], -1), background: { kind: "none" } as Background };
 
   command(cmd: TopCommand) {
     if (!this.frameReady) return;
@@ -131,16 +130,14 @@ export class RoomSession {
     if (!this.episodes.choosing && !this.backlogOpen) this.player.tick(dt);
   }
 
-  /** 배치·배경. 보는 줄이 바뀔 때만 다시 계산한다(매 프레임 계산하지 않음). */
-  scene(): { stage: Stage; background: BackgroundView } {
+  /** 배치·배경 규칙 결과. 보는 줄이 바뀔 때만 다시 계산한다(매 프레임 계산하지 않음). 그림 주소는 views.ts가 정한다. */
+  scene(): { stage: Stage; background: Background } {
     const s = this.sceneCache;
-    const cover = this.profile?.coverUrl ?? null;
-    if (s.lines !== this.player.lines || s.index !== this.player.index || s.cover !== cover) {
+    if (s.lines !== this.player.lines || s.index !== this.player.index) {
       s.lines = this.player.lines;
       s.index = this.player.index;
-      s.cover = cover;
       s.stage = stageAt(this.player.lines, this.player.index);
-      s.background = resolveBackground(backgroundAt(this.player.lines, this.player.index), cover);
+      s.background = backgroundAt(this.player.lines, this.player.index);
     }
     return s;
   }

@@ -2,11 +2,12 @@
 // 제타 "에피소드 변경" 창은 뒤에서 열어 두고 대신 누른다.
 // idle → asking(목록 받는 중) → choosing(선택지 표시) → switching(시작하기 누르고 오프닝 바뀌기 대기) → done.
 // 고르는 동안에는 대사를 재생하지 않고, 끝나면 onDone으로 알려 바뀐 오프닝을 처음부터 재생하게 한다. 한 방에서 한 번만 묻는다.
-import type { Episode, FrameEvent, TopCommand } from "../messages/protocol";
-import type { EpisodesView } from "./overlay";
+// 화면 모양(EpisodesView)은 views.ts가 이 상태로 만든다.
+import type { Episode, FrameEvent, TopCommand } from "../../messages/protocol";
 
 type Step = "idle" | "asking" | "choosing" | "switching" | "done";
 
+/** 대화 시작 전 에피소드 고르기 단계를 진행하고 제타 에피소드 창을 대신 누른다. 구현: SJ97p */
 export class EpisodeFlow {
   private step: Step = "idle";
   /** 대화 시작 전이고 제타에 "에피소드 변경" 버튼이 있다. */
@@ -23,9 +24,9 @@ export class EpisodeFlow {
     return this.step === "asking" || this.step === "choosing" || this.step === "switching";
   }
 
-  get view(): EpisodesView | null {
-    if (!this.choosing) return null;
-    return this.step === "choosing" ? { items: this.list.items, busy: false } : { items: [], busy: true };
+  /** 고를 에피소드 목록(선택지를 보여 줄 차례일 때). 목록을 받는 중·바꾸는 중이거나 고르는 중이 아니면 null. */
+  get options(): Episode[] | null {
+    return this.step === "choosing" ? this.list.items : null;
   }
 
   /** 미연시 대화 화면이 보이는 동안 부른다. 고를 수 있고 아직 묻지 않았으면 목록을 요청한다. */
