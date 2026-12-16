@@ -24,6 +24,7 @@ export interface BacklogHandlers {
   jumpTo(index: number): void;
 }
 
+/** 백로그 목록을 그리고, 고른 줄·더 불러오기·닫기를 콜백으로 넘긴다. 구현: SJ97p */
 export class BacklogPanel {
   private list: HTMLElement;
   private more: HTMLButtonElement;

@@ -1,6 +1,6 @@
 // 텍스트 단서 기반 감정 연출 규칙(Docs/Intent/VisualNovelMode.md 기능 요구 4).
 // 규칙은 위에서부터 먼저 맞는 하나만 적용한다(강한 연출이 앞). 새 규칙은 이 표에 한 줄 추가하면 된다.
-// 연출 모양은 src/top/overlay.css의 .emo-<이름> 클래스가 정한다.
+// 연출 모양은 src/top/screen/overlay.css의 .emo-<이름> 클래스가 정한다.
 
 /** 대사·서술의 글자 단서로 줄마다 감정 연출을 고르는 규칙 표를 담는다. 구현: SJ97p */
 export type Emotion = "none" | "flash" | "shake" | "pop" | "slow" | "wave";

@@ -1,10 +1,10 @@
 // 상태 → 화면 상태(OverlayView) 조립. 읽기만 하고 상태를 바꾸지 않는다.
 import { backgroundAt, placeImageName, type Background } from "../script/scene";
 import type { Line } from "../script/lines";
-import type { BacklogEntry, BacklogView } from "./backlog";
+import type { BacklogEntry, BacklogView } from "./screen/backlogPanel";
 import type { StandingMode } from "./images/cutout";
 import type { IntroSession } from "./intro/introSession";
-import type { BackgroundView, ChoicesView, EpisodesView, OverlayView } from "./overlay";
+import type { BackgroundView, ChoicesView, EpisodesView, OverlayView } from "./screen/overlay";
 import type { EpisodeFlow } from "./room/episodeFlow";
 import type { RoomSession } from "./room/room";
 import type { SuggestionState } from "./room/suggestions";

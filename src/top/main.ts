@@ -5,7 +5,7 @@ import { FRAME_ORIGIN, unwrap, type FrameEvent } from "../messages/protocol";
 import { loadStandingMode, saveStandingMode, standingMode } from "./images/cutout";
 import { logPlayer } from "./debugLog";
 import { IntroDirector } from "./intro/introDirector";
-import { Overlay } from "./overlay";
+import { Overlay } from "./screen/overlay";
 import { canonicalPlotId, launcherLabel, pageFromPath, waitRoomPlotId, type Page } from "./page";
 import { fetchPlotProfile, findFollowButton, readPlotProfile, readRenderedPlugins, rememberChips, withRememberedChips } from "./plot/plotProfile";
 import { RoomSession } from "./room/room";

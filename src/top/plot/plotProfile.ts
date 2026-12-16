@@ -255,23 +255,6 @@ export function pluginsFromData(html: string): Chip[] {
 }
 
 /**
- * 제타 칩의 SVG를 Shadow DOM에 넣기 전 정리: SVG 루트만 받고, script·foreignObject·이벤트 속성·외부 링크를 지운다.
- * (제타 페이지에서 읽은 마크업이라도 그대로 innerHTML로 넣지 않는다.)
- */
-export function sanitizeSvg(markup: string): SVGElement | null {
-  const doc = new DOMParser().parseFromString(markup, "image/svg+xml");
-  const root = doc.documentElement;
-  if (root.nodeName.toLowerCase() !== "svg" || doc.querySelector("parsererror")) return null;
-  root.querySelectorAll("script, foreignObject, a, image, use").forEach((n) => n.remove());
-  for (const el of [root, ...root.querySelectorAll("*")]) {
-    for (const attr of [...el.attributes]) {
-      if (/^on/i.test(attr.name) || /href$/i.test(attr.name)) el.removeAttribute(attr.name);
-    }
-  }
-  return document.importNode(root, true) as unknown as SVGElement;
-}
-
-/**
  * 화면이 그려진 플롯 프로필의 플러그인 칩(아이콘 포함)을 읽는다. 대화방에서 받은 HTML에는 칩 줄이 없어서,
  * 같은 사이트의 프로필 페이지를 보이지 않는 프레임으로 잠깐 열어 칩이 그려지면 읽고 바로 닫는다(실측 약 0.7초).
  * 끝내 칩이 안 나오면(10초) null.

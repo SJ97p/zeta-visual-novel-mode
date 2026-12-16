@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 // 미연시 화면을 실제로 그려 보는 검사. 같은 클래스 이름이 둘이라 플러그인 칩 줄이 숨겨지던 버그(2026-12-03)의 재발 방지.
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import type { IntroView, OverlayHandlers, OverlayView } from "../src/top/overlay";
+import type { IntroView, OverlayHandlers, OverlayView } from "../src/top/screen/overlay";
 import { Player } from "../src/script/player";
 
-let Overlay: typeof import("../src/top/overlay").Overlay;
+let Overlay: typeof import("../src/top/screen/overlay").Overlay;
 
 beforeAll(async () => {
   // 익스텐션 API 대역(화면 코드가 모듈을 읽을 때 쓴다).
@@ -12,7 +12,7 @@ beforeAll(async () => {
     runtime: { getURL: (p: string) => `chrome-extension://test/${p}`, sendMessage: async () => ({ dataUrl: null }) },
     storage: { local: { get: async () => ({}), set: async () => {} } },
   });
-  ({ Overlay } = await import("../src/top/overlay"));
+  ({ Overlay } = await import("../src/top/screen/overlay"));
 });
 
 const noop = () => {};

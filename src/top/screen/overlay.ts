@@ -2,16 +2,17 @@
 // 사용자 조작을 콜백으로 넘긴다. Shadow DOM 안에 그려 제타 페이지 스타일과 섞이지 않게 한다.
 // 잔렉을 줄이려고: 모든 요소는 처음에 한 번만 만들어 재사용하고, 바뀐 부분만 고치며,
 // 이미지는 미리 받아 둔(preload) 것만 갈아 끼운다(받는 동안에는 이전 그림을 유지).
-import type { Episode } from "../messages/protocol";
-import type { Block, Paragraph, Run } from "../zeta/transcript";
-import type { Line, Speaker } from "../script/lines";
-import type { Player } from "../script/player";
-import type { Stage } from "../script/stage";
-import { BacklogPanel, type BacklogView } from "./backlog";
-import { getCutout, type StandingMode } from "./images/cutout";
-import { sanitizeSvg, type Chip, type RichNode } from "./plot/plotProfile";
+import type { Episode } from "../../messages/protocol";
+import type { Block, Paragraph, Run } from "../../zeta/transcript";
+import type { Line, Speaker } from "../../script/lines";
+import type { Player } from "../../script/player";
+import type { Stage } from "../../script/stage";
+import { BacklogPanel, type BacklogView } from "./backlogPanel";
+import { getCutout, type StandingMode } from "../images/cutout";
+import type { Chip, RichNode } from "../plot/plotProfile";
 import css from "./overlay.css";
-import { preload } from "./images/preload";
+import { sanitizeSvg } from "./sanitizeSvg";
+import { preload } from "../images/preload";
 
 export interface OverlayHandlers {
   advance(): void;
@@ -123,6 +124,7 @@ const SLOTS: Slot[] = ["left", "center", "right"];
 /** 선택지 카드 수(제타 추천은 3개). 카드는 미리 만들어 두고 내용만 바꾼다. */
 const CHOICE_CARDS = 3;
 
+/** 화면 모양을 받아 Shadow DOM에 미연시 화면을 그리고, 누른 것을 콜백으로 넘긴다. 구현: SJ97p */
 export class Overlay {
   private shadow: ShadowRoot;
   private $: <T extends HTMLElement>(sel: string) => T;
@@ -149,7 +151,6 @@ export class Overlay {
   private shownLineId = "";
   private bgKey = "";
   private cgUrl = "";
-  private lastChoices: ChoicesView | null = null;
   private cardKeys: string[] = [];
   private episodesKey = "";
   /** 에피소드 카드 중 지금 보이는 한 장(화면 표시 상태라 여기서 들고 있다). */
@@ -638,8 +639,7 @@ export class Overlay {
   private renderChoices(choices: ChoicesView | null) {
     const visible = !!choices?.visible;
     setHidden(this.choices, !visible);
-    if (!visible || !choices || choices === this.lastChoices) return;
-    this.lastChoices = choices;
+    if (!visible || !choices) return;
 
     this.cards.forEach((card, i) => {
       const item = choices.items[i];
