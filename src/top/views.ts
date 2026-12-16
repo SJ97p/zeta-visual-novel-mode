@@ -12,7 +12,8 @@ import type { EpisodeFlow } from "./room/episodeFlow";
 import type { RoomSession } from "./room/room";
 import type { SuggestionState } from "./room/suggestions";
 
-/** 배경 규칙 결과 → 실제 이미지 주소. 공용 배경은 익스텐션에 들어 있는 파일이고, 못 받으면 플롯 표지로 대신한다. */
+// 배경 규칙 결과 → 실제 이미지 주소. 공용 배경은 익스텐션에 들어 있는 파일이고, 못 받으면 플롯 표지로 대신한다.
+/** 대화방·로딩 연출 상태를 화면 모양(OverlayView)으로 풀어 만든다. 구현: SJ97p */
 export function resolveBackground(bg: Background, cover: string | null): BackgroundView {
   if (bg.kind === "image") return { url: bg.url, sharp: false, fallback: cover };
   if (bg.kind === "place") return { url: chrome.runtime.getURL(placeImageName(bg.place, bg.time)), sharp: true, fallback: cover };
@@ -127,6 +128,8 @@ function lineText(line: Line): string {
 }
 
 export interface IntroExtras {
+  /** 미연시 화면을 띄울지(바깥 페이지에 창이 떠 있으면 false). */
+  visible: boolean;
   /** 타이틀 화면의 팔로우 버튼 글. 제타 팔로우 버튼이 없으면 null. */
   follow: string | null;
   titleSkipped: boolean;
@@ -141,7 +144,7 @@ export function introView(session: IntroSession, extras: IntroExtras): OverlayVi
   const hideLine = session.phase === "title" || !!character || session.phase === "loading" || session.player.phase === "input";
   return {
     launcher: null,
-    visible: true,
+    visible: extras.visible,
     intro: {
       cast: character
         ? {

@@ -20,6 +20,7 @@ const enabled = (() => {
 const lines: string[] = [];
 const started = performance.now();
 
+/** 개발용 진단을 켰을 때만 대화 갱신·재생 상태를 한 줄씩 기록한다. 구현: SJ97p */
 export function debugLog(message: string) {
   if (!enabled) return;
   const line = `${((performance.now() - started) / 1000).toFixed(2).padStart(7)}s ${message}`;

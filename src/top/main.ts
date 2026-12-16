@@ -11,6 +11,7 @@ import { fetchPlotProfile, findFollowButton, readPlotProfile, readRenderedPlugin
 import { RoomSession } from "./room/room";
 import { choicesView, introView, roomView } from "./views";
 
+/** 바깥 페이지에서 페이지 판별과 켜짐을 정하고, 매 프레임 상태를 미연시 화면으로 그린다. 구현: SJ97p */
 const ENABLED_KEY = "zeta-vn-enabled";
 
 let page: Page = { kind: "other" };
@@ -182,6 +183,7 @@ function step(now: number) {
   const view =
     intro.session && enabled
       ? introView(intro.session, {
+          visible: !pageDialog,
           // 팔로우는 플롯 프로필 화면에서 시작했을 때만(제타의 실제 팔로우 버튼이 그 화면에 있다).
           follow: intro.fromProfile && page.kind === "profile" ? (findFollowButton(document)?.textContent?.trim() ?? null) : null,
           titleSkipped: intro.titleSkipped,
@@ -189,7 +191,7 @@ function step(now: number) {
           standing: standingMode(),
         })
       : roomView(room, roomVisible, launcherLabel(page, enabled, !!intro.session), standingMode());
-  overlay.render(pageDialog ? { ...view, visible: false } : view);
+  overlay.render(view);
 }
 
 /** 바깥 페이지의 창은 매 프레임이 아니라 0.5초마다 찾는다(페이지 전체를 훑으므로). 미연시 화면은 Shadow DOM 안이라 찾는 범위에 들지 않는다. */
