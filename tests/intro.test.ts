@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // 플롯 프로필 HTML(Docs/ZetaDom.md "플롯 프로필" 구조를 본뜬 가짜)을 읽고 로딩 연출 대본을 만드는지 검사한다.
 import { describe, expect, it } from "vitest";
-import { IntroSession } from "../src/top/intro";
+import { IntroSession } from "../src/top/intro/introSession";
 import { findFollowButton, pluginsFromData, profileImages, readPlotProfile, readRich, richText, sanitizeSvg, type RichNode } from "../src/top/plot/plotProfile";
 
 const html = `

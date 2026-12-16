@@ -1,15 +1,13 @@
 // 바깥 페이지(zeta-ai.io)에서 실행: 페이지 판별·켜짐·로딩 연출을 정하고, 매 프레임 상태를 Overlay에 그린다.
-// 상태 소유: 대화 내용 = 제타 DOM(iframe이 읽어 보냄), 대화방 하나의 상태 = RoomSession, 켜짐·로딩 연출·페이지 = 여기.
+// 상태 소유: 대화 내용 = 제타 DOM(iframe이 읽어 보냄), 대화방 하나의 상태 = RoomSession, 로딩 연출 = IntroDirector, 켜짐·페이지 = 여기.
 import { findOpenDialog, findPortalLayer } from "../zeta/dialogs";
 import { FRAME_ORIGIN, unwrap, type FrameEvent } from "../messages/protocol";
 import { loadStandingMode, saveStandingMode, standingMode } from "./images/cutout";
 import { logPlayer } from "./debugLog";
-import { IntroSession, introMode } from "./intro";
+import { IntroDirector } from "./intro/introDirector";
 import { Overlay } from "./overlay";
 import { canonicalPlotId, launcherLabel, pageFromPath, waitRoomPlotId, type Page } from "./page";
-import { clickStartChat, fetchPlotProfile, findFollowButton, profileImages, readPlotProfile, readRenderedPlugins, rememberChips, withRememberedChips, type PlotProfile } from "./plot/plotProfile";
-import { preloadAll } from "./images/preload";
-import { isPreparing, isTitleSkipped, missingImages, prepare, setTitleSkipped } from "./prepare";
+import { fetchPlotProfile, findFollowButton, readPlotProfile, readRenderedPlugins, rememberChips, withRememberedChips } from "./plot/plotProfile";
 import { RoomSession } from "./room";
 import { introView, roomView } from "./views";
 
@@ -27,11 +25,8 @@ let pageDialog: HTMLElement | null = null;
 let pageDialogCheckedAt = 0;
 const PAGE_DIALOG_CHECK_MS = 500;
 
-// 로딩 연출(준비가 필요할 때만). context = 어디서 시작했는지(끝날 때 할 일이 다르다).
-let intro: IntroSession | null = null;
-let introContext: "room" | "profile" = "room";
-/** 지금 연출 중인 플롯의 "다음부터 타이틀 표시하지 않기" 상태(화면 표시용). */
-let titleSkipped = false;
+/** 로딩 연출(준비가 필요할 때만). 띄울지·끝낼지와 그 상태는 IntroDirector가 갖는다. */
+const intro = new IntroDirector();
 
 void loadStandingMode();
 
@@ -44,20 +39,16 @@ const overlay = new Overlay({
   pickEpisode: (index) => room.episodes.pick(index),
   setAuto: (on) => {
     room.player.setAuto(on);
-    intro?.player.setAuto(on);
+    intro.session?.player.setAuto(on);
   },
   launch,
   exit: () => {
     setEnabled(false);
-    intro = null;
+    intro.close();
   },
-  skipIntro: finishIntro,
-  startFromIntro: finishIntro,
-  toggleSkipTitle: () => {
-    if (!intro) return;
-    titleSkipped = !titleSkipped;
-    void setTitleSkipped(intro.profile.plotId, titleSkipped);
-  },
+  skipIntro: () => intro.finish(),
+  startFromIntro: () => intro.finish(),
+  toggleSkipTitle: () => intro.toggleSkipTitle(),
   toggleFollow: () => {
     // 제타의 실제 팔로우 버튼을 대신 누른다(유저가 타이틀 화면에서 직접 누른 경우에만 불린다).
     if (page.kind === "profile") findFollowButton(document)?.click();
@@ -69,13 +60,13 @@ const overlay = new Overlay({
     const next = standingMode() === "cutout" ? "portrait" : "cutout";
     void saveStandingMode(next).then(() => {
       // 고품질로 바꾸면 처리 방식이 달라져 준비 기록이 맞지 않으므로, 지금 방의 플롯을 다시 준비한다(짧은 로딩 또는 연출).
-      if (page.kind === "room" && room.profile && !intro) void startPreparation(room.profile, "room");
+      if (page.kind === "room" && room.profile && !intro.session) void intro.start(room.profile, "room", room.player.auto);
     });
   },
 });
 
 function advance() {
-  if (intro) intro.advance();
+  if (intro.session) intro.session.advance();
   else room.advance();
 }
 
@@ -106,46 +97,8 @@ function launch() {
   if (page.kind === "profile") {
     const profile = readPlotProfile(document, page.plotId);
     void rememberChips(profile);
-    void startPreparation(profile, "profile").then((started) => {
-      if (!started) clickStartChat(document);
-    });
+    void intro.start(profile, "profile", room.player.auto); // 연출을 띄우지 않으면 바로 대화를 시작한다
   }
-}
-
-// ── 로딩 연출 ───────────────────────────────────────────────────
-/** 로딩 연출 끝(건너뛰기·시작하기). 준비는 뒤에서 계속되고, 대화방에서 다시 연출을 틀지 않는다. */
-function finishIntro() {
-  if (!intro) return;
-  const context = introContext;
-  intro = null;
-  if (context === "profile") clickStartChat(document);
-}
-
-/**
- * 연출을 띄울지 정하고(introMode), 띄우면 준비(기록에 없는 이미지만)를 시작한다. 연출을 띄우지 않으면 false.
- * 준비 기록·판정은 prepare.ts, 연출 진행은 IntroSession이 맡는다.
- */
-async function startPreparation(profile: PlotProfile, context: "room" | "profile"): Promise<boolean> {
-  const { plotId } = profile;
-  const images = profileImages(profile);
-  preloadAll(images);
-  // 같은 페이지에서 이미 준비 중(프로필에서 시작해 대화방으로 넘어온 경우 등)이면 대화방에서는 다시 틀지 않는다.
-  if (context === "room" && isPreparing(plotId)) return false;
-  const mode = standingMode();
-  const todo = isPreparing(plotId) ? [] : await missingImages(plotId, images, mode);
-  const skipped = await isTitleSkipped(plotId);
-  const show = introMode(context, skipped, todo.length > 0 || isPreparing(plotId));
-  if (!show) return false;
-
-  const session = new IntroSession(profile, show);
-  session.player.setAuto(room.player.auto);
-  intro = session;
-  introContext = context;
-  titleSkipped = skipped;
-  // 스탠딩에 쓰는 이미지 = 캐릭터마다 첫 이미지(대화 아바타와 같은 파일). 고품질이면 이것들만 누끼한다.
-  const standing = profile.characters.flatMap((c) => c.imageUrls.slice(0, 1));
-  void prepare(plotId, images, todo, standing, mode, (p) => (session.progress = p)).then(() => (session.ready = true));
-  return true;
 }
 
 /** 대화방에 들어왔을 때: 플롯 프로필을 읽어 기본 배경을 정하고, 준비가 필요하면 로딩 연출을 튼다. 그사이 방을 떠났으면 그만둔다. */
@@ -165,7 +118,7 @@ async function prepareRoom(target: RoomSession, previousPlotId: string | null = 
   }
   if (!profile || !stillHere()) return;
   target.profile = profile;
-  if (enabled && !intro) await startPreparation(profile, "room");
+  if (enabled && !intro.session) await intro.start(profile, "room", room.player.auto);
 }
 
 // ── 입력 ────────────────────────────────────────────────────────
@@ -218,10 +171,8 @@ function step(now: number) {
   checkPageDialog(now);
 
   const roomVisible = page.kind === "room" && enabled && !room.blocked && !pageDialog;
-  if (intro && enabled) {
-    if (intro.phase === "story") intro.player.tick(dt);
-    // 끝까지 봤거나 짧은 로딩이면 준비가 끝나는 대로 시작한다.
-    if (intro.startWhenReady && intro.ready) finishIntro();
+  if (intro.session && enabled) {
+    intro.tick(dt);
   } else if (roomVisible) {
     room.tick(dt);
   }
@@ -229,15 +180,15 @@ function step(now: number) {
   logPlayer(room.player);
 
   const view =
-    intro && enabled
-      ? introView(intro, {
+    intro.session && enabled
+      ? introView(intro.session, {
           // 팔로우는 플롯 프로필 화면에서 시작했을 때만(제타의 실제 팔로우 버튼이 그 화면에 있다).
-          follow: introContext === "profile" && page.kind === "profile" ? (findFollowButton(document)?.textContent?.trim() ?? null) : null,
-          titleSkipped,
+          follow: intro.fromProfile && page.kind === "profile" ? (findFollowButton(document)?.textContent?.trim() ?? null) : null,
+          titleSkipped: intro.titleSkipped,
           choices: room.suggestions.view,
           standing: standingMode(),
         })
-      : roomView(room, roomVisible, launcherLabel(page, enabled, !!intro), standingMode());
+      : roomView(room, roomVisible, launcherLabel(page, enabled, !!intro.session), standingMode());
   overlay.render(pageDialog ? { ...view, visible: false } : view);
 }
 
@@ -263,8 +214,7 @@ function checkPage() {
   const canonicalAtEntry = firstPage ? null : canonicalPlotId(document);
   firstPage = false;
 
-  // 프로필에서 시작한 연출은 대화방으로 넘어가도 끝까지 이어지지 않게 정리한다(준비는 뒤에서 계속).
-  if (intro && !(page.kind === "profile" && introContext === "profile")) intro = null;
+  intro.leavePage(page);
   if (page.kind !== "room") return;
   room.dispose();
   room = new RoomSession(); // 새 방의 iframe은 불러오면 스스로 상태를 보낸다

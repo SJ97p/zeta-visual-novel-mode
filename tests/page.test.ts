@@ -1,6 +1,6 @@
 // 주소 → 페이지 판별, 켜기 버튼 이름, 로딩 연출 판정표.
 import { describe, expect, it } from "vitest";
-import { introMode } from "../src/top/intro";
+import { introMode } from "../src/top/intro/introSession";
 import { launcherLabel, pageFromPath } from "../src/top/page";
 
 const PLOT = "0123abcd-0123-4567-89ab-0123456789ab";
