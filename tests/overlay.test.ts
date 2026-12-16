@@ -3,6 +3,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { IntroView, OverlayHandlers, OverlayView } from "../src/top/screen/overlay";
 import { Player } from "../src/script/player";
+import { dialogueView } from "../src/top/views";
 
 let Overlay: typeof import("../src/top/screen/overlay").Overlay;
 
@@ -45,9 +46,10 @@ const intro: IntroView = {
 
 function view(overrides: Partial<OverlayView> = {}): OverlayView {
   return {
-    launcher: null, visible: true, intro, title: "", player: new Player(), stage: { mode: "empty" },
+    launcher: null, visible: true, intro, title: "", dialogue: dialogueView(new Player(), { chat: false, hideLine: true }),
+    sprites: { left: null, center: null, right: null },
     background: { url: null, sharp: false, fallback: null }, choices: { visible: false, items: [], pending: 0, remaining: null, label: "무료" },
-    episodes: null, backlog: null, standing: "portrait", ...overrides,
+    episodes: null, backlog: null, highQuality: false, ...overrides,
   };
 }
 
@@ -76,7 +78,7 @@ describe("Overlay 보낸 직후", () => {
     player.advance(); // 끝까지 봄 → 입력 차례
     expect(player.phase).toBe("input");
     player.expectReply();
-    overlay.render(view({ intro: null, player }));
+    overlay.render(view({ intro: null, dialogue: dialogueView(player, { chat: true, hideLine: false }) }));
     const roots = document.querySelectorAll("zeta-vn-root");
     const root = roots[roots.length - 1]!.shadowRoot!;
     const box = root.querySelector<HTMLElement>(".box")!;
@@ -95,7 +97,7 @@ describe("Overlay 입력 차례", () => {
     player.advance();
     player.advance();
     expect(player.phase).toBe("input");
-    overlay.render(view({ intro: null, player }));
+    overlay.render(view({ intro: null, dialogue: dialogueView(player, { chat: true, hideLine: false }) }));
     const roots = document.querySelectorAll("zeta-vn-root");
     const root = roots[roots.length - 1]!.shadowRoot!;
     expect(root.querySelector<HTMLElement>(".input")!.hidden).toBe(false);

@@ -1,10 +1,13 @@
 // 상태 → 화면 상태(OverlayView) 조립. 읽기만 하고 상태를 바꾸지 않는다.
 import { backgroundAt, placeImageName, type Background } from "../script/scene";
-import type { Line } from "../script/lines";
+import type { Line, Speaker } from "../script/lines";
+import type { Player } from "../script/player";
+import type { Stage } from "../script/stage";
 import type { BacklogEntry, BacklogView } from "./screen/backlogPanel";
 import type { StandingMode } from "./images/cutout";
+import { readyStanding } from "./images/readyStanding";
 import type { IntroSession } from "./intro/introSession";
-import type { BackgroundView, ChoicesView, EpisodesView, OverlayView } from "./screen/overlay";
+import type { BackgroundView, ChoicesView, DialogueView, EpisodesView, OverlayView, SpritesView, SpriteView } from "./screen/overlay";
 import type { EpisodeFlow } from "./room/episodeFlow";
 import type { RoomSession } from "./room/room";
 import type { SuggestionState } from "./room/suggestions";
@@ -18,19 +21,57 @@ export function resolveBackground(bg: Background, cover: string | null): Backgro
 
 export function roomView(room: RoomSession, visible: boolean, launcher: string | null, standing: StandingMode): OverlayView {
   const { stage, background } = room.scene();
+  const episodes = episodesView(room.episodes);
   return {
     launcher,
     visible,
     intro: null,
     title: room.transcript?.roomTitle ?? "",
-    player: room.player,
-    stage,
+    // 에피소드를 고르는 동안에는 대사창·입력·스탠딩 대신 선택지만 보여 준다.
+    dialogue: dialogueView(room.player, { chat: !episodes, hideLine: !!episodes }),
+    sprites: episodes ? NO_SPRITES : spritesView(stage, standing),
     background: resolveBackground(background, room.profile?.coverUrl ?? null),
     choices: choicesView(room.suggestions),
-    episodes: episodesView(room.episodes),
+    episodes,
     backlog: room.backlogOpen ? backlogView(room) : null,
-    standing,
+    highQuality: standing === "cutout",
   };
+}
+
+/**
+ * 재생기 → 대사창·입력 화면. chat = 대화 화면(입력 차례·보낸 직후 대기가 있다). 로딩 연출이나 에피소드 고르기에는 없다.
+ * hideLine = 대사창에 보여 줄 줄이 없는 때(연출의 타이틀·등장인물 카드·끝난 뒤, 에피소드 고르는 중).
+ */
+export function dialogueView(player: Player, { chat, hideLine }: { chat: boolean; hideLine: boolean }): DialogueView {
+  // 보낸 직후: 재생기는 마지막으로 보던 줄에 머물러 있지만 다시 보여 주지 않고 빈 대사창에 대기 표시만 둔다.
+  const sending = chat && player.waitingForSend;
+  return {
+    line: sending || hideLine ? null : player.current,
+    typed: player.typed,
+    shown: player.phase === "shown",
+    waiting: player.phase === "waiting",
+    inputTurn: chat && player.phase === "input",
+    sending,
+    auto: player.auto,
+  };
+}
+
+const NO_SPRITES: SpritesView = { left: null, center: null, right: null };
+
+/** 배치 → 스탠딩 세 자리. 혼자면 가운데, 둘이면 좌우(말하지 않는 쪽은 듣는 중). */
+function spritesView(stage: Stage, standing: StandingMode): SpritesView {
+  if (stage.mode === "center") return { ...NO_SPRITES, center: spriteView(stage.speaker, false, standing) };
+  if (stage.mode === "pair") {
+    return { ...NO_SPRITES, left: spriteView(stage.left, stage.active !== "left", standing), right: spriteView(stage.right, stage.active !== "right", standing) };
+  }
+  return NO_SPRITES;
+}
+
+/** 인물 한 명의 스탠딩. 그림이 없으면 실루엣(null), 있으면 지금 쓸 수 있는 주소를 표(readyStanding)에 묻는다. */
+function spriteView(speaker: Speaker, listening: boolean, standing: StandingMode): SpriteView {
+  const url = speaker.imageUrl;
+  const image = url ? readyStanding(url, standing) : null;
+  return { name: speaker.name, image, cutout: !!image && image !== url, listening };
 }
 
 /** 제타 추천은 3칸. 아직 생성 중인 칸은 빈 카드로 채운다. */
@@ -96,6 +137,8 @@ export interface IntroExtras {
 export function introView(session: IntroSession, extras: IntroExtras): OverlayView {
   const { profile, progress } = session;
   const character = session.character;
+  // 타이틀·등장인물 카드·짧은 로딩·소개글이 끝난 뒤에는 대사창에 보여 줄 줄이 없다.
+  const hideLine = session.phase === "title" || !!character || session.phase === "loading" || session.player.phase === "input";
   return {
     launcher: null,
     visible: true,
@@ -127,12 +170,12 @@ export function introView(session: IntroSession, extras: IntroExtras): OverlayVi
       titleSkipped: extras.titleSkipped,
     },
     title: profile.title,
-    player: session.player,
-    stage: { mode: "empty" },
+    dialogue: dialogueView(session.player, { chat: false, hideLine }),
+    sprites: NO_SPRITES,
     background: resolveBackground(backgroundAt(session.player.lines, session.player.index), profile.coverUrl),
     choices: extras.choices,
     episodes: null,
     backlog: null,
-    standing: extras.standing,
+    highQuality: extras.standing === "cutout",
   };
 }

@@ -1,14 +1,11 @@
-// 미연시 화면(보여 주기만 담당). 진행 규칙은 Player·stage가 정하고, 여기서는 그 상태를 DOM에 옮기고
-// 사용자 조작을 콜백으로 넘긴다. Shadow DOM 안에 그려 제타 페이지 스타일과 섞이지 않게 한다.
+// 미연시 화면(보여 주기만 담당). 진행 규칙은 Player·stage가 정하고 views.ts가 화면 모양으로 풀어 주면,
+// 여기서는 그것을 DOM에 옮기고 사용자 조작을 콜백으로 넘긴다. Shadow DOM 안에 그려 제타 페이지 스타일과 섞이지 않게 한다.
 // 잔렉을 줄이려고: 모든 요소는 처음에 한 번만 만들어 재사용하고, 바뀐 부분만 고치며,
-// 이미지는 미리 받아 둔(preload) 것만 갈아 끼운다(받는 동안에는 이전 그림을 유지).
+// 배경·CG는 미리 받아 둔(preload) 것만, 스탠딩은 받은 주소만 갈아 끼운다(준비되는 동안에는 이전 그림을 유지).
 import type { Episode } from "../../messages/protocol";
 import type { Block, Paragraph, Run } from "../../zeta/transcript";
-import type { Line, Speaker } from "../../script/lines";
-import type { Player } from "../../script/player";
-import type { Stage } from "../../script/stage";
+import type { Line } from "../../script/lines";
 import { BacklogPanel, type BacklogView } from "./backlogPanel";
-import { getCutout, type StandingMode } from "../images/cutout";
 import type { Chip, RichNode } from "../plot/plotProfile";
 import css from "./overlay.css";
 import { sanitizeSvg } from "./sanitizeSvg";
@@ -100,17 +97,49 @@ export interface OverlayView {
   visible: boolean;
   intro: IntroView | null;
   title: string;
-  player: Player;
-  stage: Stage;
+  dialogue: DialogueView;
+  sprites: SpritesView;
   background: BackgroundView;
   choices: ChoicesView;
   /** 에피소드 고르는 중이면 대사창·입력 대신 이 선택지를 보여 준다. */
   episodes: EpisodesView | null;
   /** 백로그를 열었으면 그 목록. */
   backlog: BacklogView | null;
-  /** 스탠딩 품질: 저사양(초상화) / 고품질(누끼). */
-  standing: StandingMode;
+  /** 스탠딩 품질이 고품질(누끼)인지(품질 버튼 표시용). 아니면 저사양(초상화). */
+  highQuality: boolean;
 }
+
+/** 대사창·입력 표시 상태. views.ts가 재생기(Player)에서 풀어 만든다. */
+export interface DialogueView {
+  /** 대사창(그림 줄이면 CG)에 보여 줄 줄. 없으면 null. */
+  line: Line | null;
+  /** 그 줄에서 찍어 보인 글자 수. */
+  typed: number;
+  /** 줄을 다 찍었다(다음 표시). */
+  shown: boolean;
+  /** 다음 줄이나 대답을 기다린다(대기 표시). */
+  waiting: boolean;
+  /** 입력 차례(입력창·추천을 보여 준다). */
+  inputTurn: boolean;
+  /** 보낸 직후 내 말이 아직 제타 대화에 안 들어옴: 빈 대사창에 대기 표시만 둔다. */
+  sending: boolean;
+  auto: boolean;
+}
+
+export type Slot = "left" | "center" | "right";
+
+/** 스탠딩 한 자리. image: 주소 = 이걸 그린다 / null = 실루엣 / undefined = 아직 준비 중(그리던 그림 유지). */
+export interface SpriteView {
+  name: string;
+  image: string | null | undefined;
+  /** image가 누끼 결과(배경 투명, 아래 맞춤)인지. 아니면 원본 그림 가장자리를 흐린 초상화. */
+  cutout: boolean;
+  /** 말하는 쪽이 아니라 듣는 쪽이다. */
+  listening: boolean;
+}
+
+/** 스탠딩 세 자리. 빈 자리는 null. */
+export type SpritesView = Record<Slot, SpriteView | null>;
 
 /** 깔 배경. sharp = 장면 공용 배경(장소가 보이게 약하게 흐림), 아니면 CG·표지(강하게 흐림). url을 못 받으면 fallback. */
 export interface BackgroundView {
@@ -119,7 +148,6 @@ export interface BackgroundView {
   fallback: string | null;
 }
 
-type Slot = "left" | "center" | "right";
 const SLOTS: Slot[] = ["left", "center", "right"];
 /** 선택지 카드 수(제타 추천은 3개). 카드는 미리 만들어 두고 내용만 바꾼다. */
 const CHOICE_CARDS = 3;
@@ -422,18 +450,15 @@ export class Overlay {
     setHidden(this.root, !view.visible);
     if (this.root.hidden) return;
 
-    const { player, intro } = view;
+    const { dialogue, intro } = view;
+    const { line, sending, inputTurn } = dialogue;
     const episodes = intro ? null : view.episodes;
-    // 보낸 직후(내 말이 아직 제타 대화에 안 들어옴): 재생기는 마지막으로 보던 줄에 머물러 있지만 다시 보여 주지 않고 빈 대사창에 대기 표시만 둔다.
-    const sending = !intro && !episodes && player.waitingForSend;
-    // 연출의 타이틀·등장인물 카드·끝난 뒤, 에피소드 고르는 중, 보낸 직후에는 대사창에 보여 줄 줄이 없다.
-    const line = sending || episodes || (intro && (intro.showTitle || intro.cast || intro.loading || player.phase === "input")) ? null : player.current;
     setText(this.titleEl, view.title);
-    toggle(this.autoButton, "on", player.auto);
-    setText(this.$(".standing"), view.standing === "cutout" ? "스탠딩: 고품질" : "스탠딩: 저사양");
-    toggle(this.$(".standing"), "on", view.standing === "cutout");
+    toggle(this.autoButton, "on", dialogue.auto);
+    setText(this.$(".standing"), view.highQuality ? "스탠딩: 고품질" : "스탠딩: 저사양");
+    toggle(this.$(".standing"), "on", view.highQuality);
     this.renderBackground(view.background);
-    this.renderStage(intro?.showTitle || episodes ? { mode: "empty" } : view.stage, view.standing);
+    this.renderSprites(view.sprites);
     this.renderCg(line);
     this.renderIntro(intro);
     this.renderEpisodes(episodes);
@@ -443,19 +468,17 @@ export class Overlay {
     setHidden(this.historyButton, !!intro || !!episodes);
     toggle(this.historyButton, "on", !!backlog);
 
-    // 연출 중에는 입력 차례가 없다(소개 끝 = 준비 완료/시작 대기).
-    const inputTurn = !intro && !episodes && player.phase === "input";
     setHidden(this.input, !inputTurn);
     // 입력 차례에도 마지막 줄은 대사창에 남겨 둔다(그 말을 보면서 대답하도록). 입력창은 대사창 위로 올린다(아래 placeInput).
-    setHidden(this.box, !sending && (!line || line.kind === "image" || (!!intro && player.phase === "input")));
+    setHidden(this.box, !sending && (!line || line.kind === "image"));
     if (sending) this.clearLine();
     if (inputTurn && !view.choices.visible && this.shadow.activeElement !== this.textarea) this.textarea.focus();
     this.renderChoices(inputTurn ? view.choices : null);
     setText(this.$(".suggest-label"), view.choices.label || "추천");
 
-    if (line && line.kind !== "image") this.renderLine(line, player.typed);
-    toggle(this.box, "shown", player.phase === "shown");
-    toggle(this.box, "waiting", player.phase === "waiting");
+    if (line && line.kind !== "image") this.renderLine(line, dialogue.typed);
+    toggle(this.box, "shown", dialogue.shown);
+    toggle(this.box, "waiting", dialogue.waiting);
     this.placeInput(inputTurn);
   }
 
@@ -550,14 +573,8 @@ export class Overlay {
     });
   }
 
-  private renderStage(stage: Stage, standing: StandingMode) {
-    const want: Record<Slot, { speaker: Speaker; listening: boolean } | null> = { left: null, center: null, right: null };
-    if (stage.mode === "center") want.center = { speaker: stage.speaker, listening: false };
-    if (stage.mode === "pair") {
-      want.left = { speaker: stage.left, listening: stage.active !== "left" };
-      want.right = { speaker: stage.right, listening: stage.active !== "right" };
-    }
-    for (const slot of SLOTS) this.sprites[slot].show(want[slot], standing);
+  private renderSprites(sprites: SpritesView) {
+    for (const slot of SLOTS) this.sprites[slot].show(sprites[slot]);
   }
 
   private renderCg(line: Line | null) {
@@ -678,28 +695,18 @@ class SpriteSlot {
     this.useSilhouette();
   }
 
-  show(want: { speaker: Speaker; listening: boolean } | null, standing: StandingMode) {
+  /** 받은 주소만 그린다. 아직 준비 중(undefined)이면 그리던 그림을 그대로 둔다. */
+  show(want: SpriteView | null) {
     toggle(this.el, "on", !!want);
     toggle(this.el, "listening", !!want?.listening);
-    if (!want) return;
-    const { speaker } = want;
-    const key = `${speaker.name}|${speaker.imageUrl}|${standing}`;
+    if (!want || want.image === undefined) return;
+    const key = `${want.name}|${want.image}`;
     if (key === this.key) return;
     this.key = key;
-    const url = speaker.imageUrl;
-    if (!url) {
-      this.useSilhouette();
-      return;
-    }
-    // 고품질이면 누끼 결과(준비 단계에서 만들어 둔 것은 바로 온다), 실패하면 초상화. 받는 동안 이전 그림 유지.
-    const source = standing === "cutout" ? getCutout(url).then((cut) => cut ?? preload(url).then((ok) => (ok ? url : null))) : preload(url).then((ok) => (ok ? url : null));
-    void source.then((src) => {
-      if (this.key !== key) return;
-      if (!src) return this.useSilhouette();
-      this.img.alt = speaker.name;
-      this.img.src = src;
-      this.useImage(src !== url ? "cutout" : "portrait");
-    });
+    if (!want.image) return this.useSilhouette();
+    this.img.alt = want.name;
+    this.img.src = want.image;
+    this.useImage(want.cutout ? "cutout" : "portrait");
   }
 
   private useSilhouette() {
