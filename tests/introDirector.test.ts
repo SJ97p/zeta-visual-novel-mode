@@ -1,4 +1,5 @@
-// 대화 중 스탠딩 품질을 바꾸면 연출 없이 준비만 하고, 새 품질로 기록을 남기는지 검사한다.
+// @vitest-environment jsdom
+// 대화 중 스탠딩 품질을 바꾸면 연출 없이 준비만 하고, 새 품질로 기록을 남기는지, 프로필에서 대화를 시작하지 못하면 알리는지 검사한다.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getCutout, standingMode } from "../src/top/images/cutout";
 import { preload } from "../src/top/images/preload";
@@ -54,5 +55,34 @@ describe("IntroDirector.prepareQuietly", () => {
     expect(store["prep:p1"]).toMatchObject({ version: "preload-1" });
     await second;
     expect(store["prep:p1"]).toMatchObject({ version: "cutout-2" });
+  });
+});
+
+describe("IntroDirector 프로필에서 대화 시작", () => {
+  const START = `<button data-testid="plot-profile-start-chat">이어서 대화하기</button>`;
+  beforeEach(() => {
+    vi.mocked(standingMode).mockReturnValue("portrait");
+    vi.stubGlobal("chrome", { storage: { local: { get: async () => ({}), set: async () => {} } } });
+  });
+
+  /** 타이틀을 건너뛰어 바로 대화를 시작하게 한다. */
+  async function skipIntro(html: string) {
+    document.body.innerHTML = html;
+    const intro = new IntroDirector();
+    await intro.start(profile, "profile", false);
+    expect(intro.startFailed).toBe(false);
+    intro.finish();
+    return intro;
+  }
+
+  it("시작 버튼을 누르면 실패가 아니다", async () => {
+    expect((await skipIntro(START)).startFailed).toBe(false);
+  });
+
+  it.each([["없음", ""], ["꺼져 있음", START.replace("<button", "<button disabled")]])("시작 버튼이 %s: 실패로 알리고, 페이지를 떠나면 지운다", async (_name, html) => {
+    const intro = await skipIntro(html);
+    expect(intro.startFailed).toBe(true);
+    intro.leavePage({ kind: "other" });
+    expect(intro.startFailed).toBe(false);
   });
 });

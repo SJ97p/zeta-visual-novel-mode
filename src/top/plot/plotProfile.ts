@@ -140,10 +140,12 @@ export function readPlotProfile(doc: Document, plotId: string): PlotProfile {
   };
 }
 
+/** 제타의 대화 시작 버튼을 대신 누른다. 버튼이 없거나 꺼져 있어 못 누르면 false. */
 export function clickStartChat(doc: Document): boolean {
   const button = doc.querySelector<HTMLElement>(PROFILE_SEL.startChat);
-  button?.click();
-  return !!button;
+  if (!button || button.matches(":disabled")) return false;
+  button.click();
+  return true;
 }
 
 /** 준비(미리 받기)할 이미지 전부: 표지, 소개 이미지, 캐릭터 이미지. */

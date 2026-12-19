@@ -89,11 +89,15 @@ export interface ChoicesView {
 export interface EpisodesView {
   items: Episode[];
   busy: boolean;
+  /** 방금 고른 에피소드로 바꾸지 못했다. */
+  failed: boolean;
 }
 
 export interface OverlayView {
   /** 켜기 버튼 이름. null이면 버튼을 숨긴다. */
   launcher: string | null;
+  /** 켜기 버튼 위에 띄울 안내. 없으면 null. */
+  notice: string | null;
   /** 미연시 화면을 띄울지(꺼짐·제타 원래 창이 열림·대화방 밖이면 false). */
   visible: boolean;
   intro: IntroView | null;
@@ -222,7 +226,7 @@ export class Overlay {
             <button class="nav next" aria-label="다음 이야기">›</button>
           </div>
           <div class="dots"></div>
-          <div class="hint"></div>
+          <div class="hint" role="status"></div>
         </div>
         <div class="cg"><img alt=""></div>
         <div class="backlog" hidden>
@@ -276,6 +280,7 @@ export class Overlay {
           <button class="exit">원래 화면</button>
         </div>
       </div>
+      <div class="notice" role="alert" hidden></div>
       <button class="launcher">미연시 모드</button>`;
 
     this.$ = <T extends HTMLElement>(sel: string) => this.shadow.querySelector<T>(sel)!;
@@ -450,6 +455,8 @@ export class Overlay {
   render(view: OverlayView) {
     setText(this.launcher, view.launcher ?? "");
     setHidden(this.launcher, view.launcher === null);
+    setText(this.$(".notice"), view.notice ?? "");
+    setHidden(this.$(".notice"), view.notice === null);
     setHidden(this.root, !view.visible);
     if (this.root.hidden) return;
 
@@ -628,7 +635,8 @@ export class Overlay {
     setHidden(panel, !episodes);
     if (!episodes) return;
     toggle(panel, "busy", episodes.busy);
-    setText(this.$(".episodes .hint"), episodes.busy ? "이야기를 준비하는 중…" : "");
+    setText(this.$(".episodes .hint"), episodes.busy ? "이야기를 준비하는 중…" : episodes.failed ? "이야기를 바꾸지 못했어요. 다시 골라 주세요." : "");
+    toggle(this.$(".episodes .hint"), "failed", episodes.failed);
     const key = JSON.stringify(episodes.items);
     if (key === this.episodesKey) return;
     this.episodesKey = key;

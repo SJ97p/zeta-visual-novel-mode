@@ -46,7 +46,7 @@ const intro: IntroView = {
 
 function view(overrides: Partial<OverlayView> = {}): OverlayView {
   return {
-    launcher: null, visible: true, intro, title: "", dialogue: dialogueView(new Player(), { chat: false, hideLine: true }),
+    launcher: null, notice: null, visible: true, intro, title: "", dialogue: dialogueView(new Player(), { chat: false, hideLine: true }),
     sprites: { left: null, center: null, right: null },
     background: { url: null, sharp: false, fallback: null }, choices: { visible: false, items: [], pending: 0, remaining: null, label: "무료" },
     episodes: null, backlog: null, highQuality: false, ...overrides,
@@ -147,6 +147,7 @@ describe("Overlay 에피소드 선택지", () => {
         { title: "어느새 익숙해진 우리", subtitle: "한 줄 B", preview: [] },
       ],
       busy: false,
+      failed: false,
     };
     overlay.render(view({ intro: null, episodes }));
     const roots = document.querySelectorAll("zeta-vn-root");
@@ -188,5 +189,28 @@ describe("Overlay 인물 움직임", () => {
     expect(changes).toHaveBeenCalledTimes(1);
     draw("a.png", "none", "l2");
     expect(body.className).toBe("body");
+  });
+});
+
+describe("Overlay 실패 안내", () => {
+  const lastRoot = () => [...document.querySelectorAll("zeta-vn-root")].at(-1)!.shadowRoot!;
+
+  it("에피소드를 바꾸지 못하면 고르는 화면에 안내를 띄운다", () => {
+    const overlay = new Overlay(handlers);
+    const items = [{ title: "A", subtitle: "", preview: [] }, { title: "B", subtitle: "", preview: [] }];
+    overlay.render(view({ intro: null, episodes: { items, busy: false, failed: true } }));
+    expect(lastRoot().querySelector(".episodes .hint")!.textContent).toBe("이야기를 바꾸지 못했어요. 다시 골라 주세요.");
+    expect(lastRoot().querySelectorAll(".episode")).toHaveLength(2);
+    overlay.render(view({ intro: null, episodes: { items, busy: false, failed: false } }));
+    expect(lastRoot().querySelector(".episodes .hint")!.textContent).toBe("");
+  });
+
+  it("대화를 시작하지 못한 안내는 미연시 화면이 꺼져 있어도 보인다", () => {
+    const overlay = new Overlay(handlers);
+    const notice = lastRoot().querySelector<HTMLElement>(".notice")!;
+    overlay.render(view({ visible: false, launcher: "미연시로 시작", notice: "못했어요" }));
+    expect([notice.hidden, notice.textContent]).toEqual([false, "못했어요"]);
+    overlay.render(view({ visible: false, launcher: "미연시로 시작" }));
+    expect(notice.hidden).toBe(true);
   });
 });

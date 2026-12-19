@@ -29,10 +29,10 @@ describe("EpisodeFlow", () => {
     flow.receive({ type: "episodeChoice", available: true });
     flow.maybeAsk();
     expect(sent).toEqual([{ type: "openEpisodes" }]);
-    expect(episodesView(flow)).toEqual({ items: [], busy: true });
+    expect(episodesView(flow)).toEqual({ items: [], busy: true, failed: false });
 
     flow.receive({ type: "episodes", items: [ep("A"), ep("B")], current: 0 });
-    expect(episodesView(flow)).toEqual({ items: [ep("A"), ep("B")], busy: false });
+    expect(episodesView(flow)).toEqual({ items: [ep("A"), ep("B")], busy: false, failed: false });
 
     flow.pick(1);
     expect(sent.at(-1)).toEqual({ type: "startEpisode", index: 1 });
@@ -45,6 +45,23 @@ describe("EpisodeFlow", () => {
 
     flow.maybeAsk(); // 한 방에서 한 번만 묻는다
     expect(sent.filter((c) => c.type === "openEpisodes")).toHaveLength(1);
+  });
+
+  it("바꾸지 못하면 안내와 함께 고르는 화면으로 돌아오고, 다시 고를 수 있다", () => {
+    const { flow, sent, done } = setup();
+    flow.receive({ type: "episodeChoice", available: true });
+    flow.maybeAsk();
+    flow.receive({ type: "episodes", items: [ep("A"), ep("B")], current: 0 });
+    flow.pick(1);
+    flow.receive({ type: "episodeStarted", ok: false });
+    expect(episodesView(flow)).toEqual({ items: [ep("A"), ep("B")], busy: false, failed: true });
+    expect(done()).toBe(0);
+
+    flow.pick(1);
+    expect(sent.filter((c) => c.type === "startEpisode")).toHaveLength(2);
+    expect(episodesView(flow)).toEqual({ items: [], busy: true, failed: false });
+    flow.receive({ type: "episodeStarted", ok: true });
+    expect(done()).toBe(1);
   });
 
   it("지금 에피소드를 고르면 창만 닫고 끝난다", () => {

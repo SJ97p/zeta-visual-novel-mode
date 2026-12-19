@@ -190,8 +190,13 @@ function step(now: number) {
           choices: choicesView(room.suggestions),
           standing: standingMode(),
         })
-      : roomView(room, roomVisible, launcherLabel(page, enabled, !!intro.session), standingMode());
+      : roomView(room, roomVisible, launcherLabel(page, enabled, !!intro.session), standingMode(), startNotice());
   overlay.render(view);
+}
+
+/** 플롯 프로필에서 대화를 시작하지 못했을 때 켜기 버튼 위에 띄울 안내. */
+function startNotice(): string | null {
+  return page.kind === "profile" && intro.startFailed ? "대화를 시작하지 못했어요. 제타의 시작 버튼을 눌러 주세요." : null;
 }
 
 /** 바깥 페이지의 창은 매 프레임이 아니라 0.5초마다 찾는다(페이지 전체를 훑으므로). 미연시 화면은 Shadow DOM 안이라 찾는 범위에 들지 않는다. */

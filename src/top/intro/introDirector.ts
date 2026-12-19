@@ -14,6 +14,8 @@ export class IntroDirector {
   /** 어디서 시작했는지(끝날 때 할 일이 다르다). */
   private context: "room" | "profile" = "room";
   private skipped = false;
+  /** 플롯 프로필에서 제타의 대화 시작 버튼을 누르지 못했다(다시 시작하거나 페이지를 떠나면 지운다). */
+  startFailed = false;
 
   /** 지금 띄운 연출. 없으면 null. */
   get session(): IntroSession | null {
@@ -36,6 +38,7 @@ export class IntroDirector {
    */
   async start(profile: PlotProfile, context: "room" | "profile", auto: boolean): Promise<void> {
     const { plotId } = profile;
+    this.startFailed = false;
     const images = profileImages(profile);
     preloadAll(images);
     // 같은 페이지에서 이미 준비 중(프로필에서 시작해 대화방으로 넘어온 경우 등)이면 대화방에서는 다시 틀지 않는다.
@@ -45,7 +48,7 @@ export class IntroDirector {
     const skipped = await isTitleSkipped(plotId);
     const show = introMode(context, skipped, todo.length > 0 || isPreparing(plotId));
     if (!show) {
-      if (context === "profile") clickStartChat(document);
+      if (context === "profile") this.startChat();
       return;
     }
 
@@ -79,7 +82,7 @@ export class IntroDirector {
   finish() {
     if (!this.current) return;
     this.current = null;
-    if (this.context === "profile") clickStartChat(document);
+    if (this.context === "profile") this.startChat();
   }
 
   /** 미연시 모드를 끌 때: 대화를 시작하지 않고 연출만 닫는다. */
@@ -89,7 +92,12 @@ export class IntroDirector {
 
   /** 페이지가 바뀌었을 때: 프로필에서 시작한 연출은 그 프로필 화면에서만 이어 간다(준비는 뒤에서 계속). */
   leavePage(page: Page) {
+    this.startFailed = false;
     if (this.current && !(page.kind === "profile" && this.context === "profile")) this.current = null;
+  }
+
+  private startChat() {
+    this.startFailed = !clickStartChat(document);
   }
 
   toggleSkipTitle() {

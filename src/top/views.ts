@@ -20,11 +20,12 @@ export function resolveBackground(bg: Background, cover: string | null): Backgro
   return { url: cover, sharp: false, fallback: null };
 }
 
-export function roomView(room: RoomSession, visible: boolean, launcher: string | null, standing: StandingMode): OverlayView {
+export function roomView(room: RoomSession, visible: boolean, launcher: string | null, standing: StandingMode, notice: string | null = null): OverlayView {
   const { stage, background } = room.scene();
   const episodes = episodesView(room.episodes);
   return {
     launcher,
+    notice,
     visible,
     intro: null,
     title: room.transcript?.roomTitle ?? "",
@@ -109,7 +110,7 @@ export function choicesView(s: SuggestionState): ChoicesView {
 export function episodesView(flow: EpisodeFlow): EpisodesView | null {
   if (!flow.choosing) return null;
   const options = flow.options;
-  return options ? { items: options, busy: false } : { items: [], busy: true };
+  return options ? { items: options, busy: false, failed: flow.failed } : { items: [], busy: true, failed: false };
 }
 
 /** 백로그 한 줄의 글 최대 길이. 넘으면 말줄임표. */
@@ -159,6 +160,7 @@ export function introView(session: IntroSession, extras: IntroExtras): OverlayVi
   const hideLine = session.phase === "title" || !!character || session.phase === "loading" || session.player.phase === "input";
   return {
     launcher: null,
+    notice: null,
     visible: extras.visible,
     intro: {
       cast: character

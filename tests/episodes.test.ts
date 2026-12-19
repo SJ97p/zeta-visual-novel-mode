@@ -64,4 +64,16 @@ describe("에피소드 변경", () => {
     });
     expect(await startEpisode(doc, 0)).toBe(true);
   });
+
+  it("창이 닫혀 있으면 다시 열고 시작한다", async () => {
+    const doc = setup(false);
+    const open = [...doc.querySelectorAll("button")].find((b) => b.textContent === "에피소드 변경")!;
+    open.addEventListener("click", () => {
+      doc.querySelector("#portal-container")!.insertAdjacentHTML("beforeend", dialog("밤에 찾아온 친구의 아내"));
+      doc.querySelector("button.group")!.addEventListener("click", () => {
+        doc.querySelector(".chat em")!.textContent = "다른 오프닝";
+      });
+    });
+    expect(await startEpisode(doc, 0)).toBe(true);
+  });
 });

@@ -38,8 +38,10 @@ export function closeEpisodes(doc: Document) {
 /**
  * index번째 카드로 넘기고, 시작하기 버튼이 그 카드 제목으로 바뀐 것을 확인한 뒤에만 누른다(다른 에피소드로 잘못 시작하지 않게).
  * 누른 뒤 대화(오프닝)가 바뀔 때까지 기다린다. 확인 창이 끼어들 수 있어 넉넉히 기다린다.
+ * 창이 닫혀 있으면(앞서 실패해 다시 고른 경우 등) 먼저 연다.
  */
 export async function startEpisode(doc: Document, index: number): Promise<boolean> {
+  if (!doc.querySelector(SEL.episodeDialog)) await openEpisodes(doc);
   const dialog = doc.querySelector<HTMLElement>(SEL.episodeDialog);
   const card = dialog?.querySelectorAll<HTMLElement>(SEL.episodeCard)[index];
   if (!dialog || !card) return false;
