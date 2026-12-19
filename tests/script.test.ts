@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Block, Transcript } from "../src/zeta/transcript";
 import { emotionOf } from "../src/script/emotion";
-import { splitSentences, standingImage, toLines, type Line } from "../src/script/lines";
+import { splitSentences, toLines, toSpeaker, type Line } from "../src/script/lines";
 import { backgroundAt } from "../src/script/scene";
 import { stageAt } from "../src/script/stage";
 
@@ -98,11 +98,21 @@ describe("backgroundAt(장면 공용 배경)", () => {
   });
 });
 
-describe("standingImage", () => {
-  it("직접 만든 유저 프로필 그림은 실루엣(null), 그 밖은 원본 주소", () => {
-    expect(standingImage("https://image.zeta-ai.io/user-plot-chat-profile-image/u1?w=64")).toBeNull();
-    expect(standingImage("https://image.zeta-ai.io/profile-image/p/a.png?w=64")).toBe("https://image.zeta-ai.io/profile-image/p/a.png");
-    expect(standingImage(null)).toBeNull();
+describe("toSpeaker", () => {
+  it("그림은 원본 주소로 바꾸고, 직접 만든 유저 프로필 그림만 누끼 전용으로 표시한다", () => {
+    const made = toSpeaker("JR", "https://image.zeta-ai.io/user-plot-chat-profile-image/u1?w=64", true);
+    expect([made.imageUrl, made.cutoutOnly]).toEqual(["https://image.zeta-ai.io/user-plot-chat-profile-image/u1", true]);
+    const picked = toSpeaker("하나", "https://image.zeta-ai.io/profile-image/p/a.png?w=64", true);
+    expect([picked.imageUrl, picked.cutoutOnly]).toEqual(["https://image.zeta-ai.io/profile-image/p/a.png", false]);
+    expect(toSpeaker("둘", null, false)).toEqual({ name: "둘", imageUrl: null, cutoutOnly: false, isUser: false });
+  });
+
+  it("제타 기본 아이콘은 그림 없음으로 보고, 처음 보는 형식의 유저 그림도 누끼 전용으로 본다", () => {
+    const icon = "https://image.zeta-ai.io/user-chat-profile-image/default-profile-light.png?w=96";
+    expect(toSpeaker("JR", icon, true)).toMatchObject({ imageUrl: null, cutoutOnly: false });
+    expect(toSpeaker("셋", icon, false).imageUrl).toBeNull();
+    expect(toSpeaker("JR", "https://image.zeta-ai.io/user-chat-profile-image/u1.png", true).cutoutOnly).toBe(true);
+    expect(toSpeaker("JR", "https://image.zeta-ai.io/profile-image-generation/u/a.png", true).cutoutOnly).toBe(false);
   });
 });
 

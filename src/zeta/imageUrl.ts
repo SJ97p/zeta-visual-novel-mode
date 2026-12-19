@@ -5,3 +5,13 @@
 export function originalImage(url: string): string {
   return url.split("?")[0] ?? url;
 }
+
+/** 그림을 올리지 않은 사람에게 제타가 붙이는 기본 아이콘(default-profile-light.png 등)인지 본다. */
+export function isDefaultProfile(url: string): boolean {
+  return url.includes("/default-profile");
+}
+
+/** 플롯 제작자가 올린 캐릭터 그림인지 본다(유저가 고른 제작자 프로필도 같은 주소 형식이다). */
+export function isCreatorImage(url: string): boolean {
+  return /\/profile-image(-generation)?\//.test(url);
+}

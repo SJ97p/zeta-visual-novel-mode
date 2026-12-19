@@ -1,7 +1,7 @@
 // 플롯 프로필(타이틀) 페이지 읽기. 이 페이지는 iframe이 아니라 바깥 페이지(zeta-ai.io/<locale>/plots/<id>/profile)라
 // 현재 문서에서 바로 읽거나, 대화방에서는 같은 주소의 HTML을 받아 같은 방법으로 읽는다(서버가 내용을 HTML에 담아 보낸다).
 // 셀렉터 근거: Docs/ZetaDom.md "플롯 프로필".
-import { originalImage } from "../../zeta/imageUrl";
+import { isDefaultProfile, originalImage } from "../../zeta/imageUrl";
 import { parseMarkdown } from "../../zeta/markdown";
 import type { Block, Paragraph } from "../../zeta/transcript";
 
@@ -348,7 +348,7 @@ function readCharacters(title: HTMLElement | null): PlotCharacter[] {
     // 이미지 없는 캐릭터에 붙는 기본 아이콘(default-profile…)은 캐릭터 이미지가 아니다 → 실루엣으로 대신한다.
     const imageUrls = [...card.querySelectorAll("img")]
       .map((i) => originalImage(imageSrc(i)))
-      .filter((u) => u.includes("image.zeta-ai.io") && !u.includes("/default-profile"));
+      .filter((u) => u.includes("image.zeta-ai.io") && !isDefaultProfile(u));
     // 설명 = 카드 안에서 "이름이 든 줄" 다음에 오는 상자들. 설명은 단락·제목·목록·회색 상자 등 무엇으로든 시작할 수 있어서
     // 특정 태그를 찾지 않고 위치로 잡는다(이미지 줄 → 이름 줄 → 설명 순서는 두 카드 모양 모두 같다).
     let nameRow: Element = nameEl;

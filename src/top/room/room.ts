@@ -65,7 +65,7 @@ export class RoomSession {
       logTranscript(event.transcript);
       this.player.update(event.transcript);
       // 대본에 나온 캐릭터 이미지·CG를 지금 미리 받아 둔다(보여 줄 차례가 오기 전에).
-      preloadAll(this.player.lines.flatMap((l) => (l.kind === "image" ? [l.url] : l.kind === "text" ? [l.speaker?.imageUrl ?? null] : [])));
+      preloadAll(this.player.lines.flatMap((l) => (l.kind === "image" ? [l.url] : l.kind === "text" && !l.speaker?.cutoutOnly ? [l.speaker?.imageUrl ?? null] : [])));
     } else if (event.type === "suggestions") {
       this.suggestions.receive(event.suggestions);
     } else if (event.type === "blocked") {

@@ -1,5 +1,5 @@
 // Transcript(블록) → 미연시 대본(한 번에 한 줄씩 보여 줄 단위). 순수 함수만 둔다.
-import { originalImage } from "../zeta/imageUrl";
+import { isCreatorImage, isDefaultProfile, originalImage } from "../zeta/imageUrl";
 import type { Block, Run, Transcript } from "../zeta/transcript";
 import { emotionOf, type Emotion } from "./emotion";
 
@@ -7,6 +7,8 @@ import { emotionOf, type Emotion } from "./emotion";
 export interface Speaker {
   name: string;
   imageUrl: string | null;
+  /** 누끼로 사람이 확인될 때만 세우는 그림(유저가 직접 만든 프로필). 그 밖에는 실루엣. */
+  cutoutOnly: boolean;
   isUser: boolean;
 }
 
@@ -57,7 +59,7 @@ function blockToLines(block: Block): Line[] {
     case "character":
     case "user": {
       const speaker: Speaker | null =
-        block.kind === "narrator" ? null : { name: block.speaker, imageUrl: standingImage(block.avatarUrl), isUser: block.kind === "user" };
+        block.kind === "narrator" ? null : toSpeaker(block.speaker, block.avatarUrl, block.kind === "user");
       return block.paragraphs.flatMap((p, pi) =>
         splitSentences(p.runs).map((runs, si): Line => {
           const text = runs.map((r) => r.text).join("");
@@ -77,13 +79,13 @@ function blockToLines(block: Block): Line[] {
 }
 
 /**
- * 스탠딩으로 쓸 이미지. 유저가 직접 만든 대화 프로필(user-plot-chat-profile-image)은 대개 사람 그림이 아니라
- * "{{user}}" 글자 같은 기본 그림이라 실루엣(null)으로 대신한다(확정 의도 기능 요구 6).
- * 제작자 프로필을 고른 유저는 캐릭터와 같은 형식의 주소라 그대로 쓴다.
+ * 말한 사람. 제타의 기본 아이콘은 그림이 없는 것으로 보아 실루엣이 된다.
+ * 유저가 직접 만든 프로필도 "{{user}}" 글자 같은 기본 그림일 때가 많아, 누끼로 사람이 확인될 때만 세우게 표시한다.
+ * 제작자 프로필을 고른 유저는 캐릭터와 같은 그림이라 그대로 쓴다.
  */
-export function standingImage(avatarUrl: string | null): string | null {
-  if (!avatarUrl || avatarUrl.includes("/user-plot-chat-profile-image/")) return null;
-  return originalImage(avatarUrl);
+export function toSpeaker(name: string, avatarUrl: string | null, isUser: boolean): Speaker {
+  const imageUrl = avatarUrl && !isDefaultProfile(avatarUrl) ? originalImage(avatarUrl) : null;
+  return { name, imageUrl, cutoutOnly: !!imageUrl && isUser && !isCreatorImage(imageUrl), isUser };
 }
 
 /** 한 줄로 보여 주기에 적당한 최대 글자 수. 문장이 이보다 길면 쉼표·공백에서 한 번 더 자른다. */

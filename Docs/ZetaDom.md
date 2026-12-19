@@ -87,7 +87,7 @@
 ## 이미지 주소
 - 캐릭터 아바타: `image.zeta-ai.io/profile-image-generation/<id>/<img>.png` 또는 `profile-image/<plotId>/...`. **대화 아바타와 플롯 프로필의 캐릭터 카드 이미지는 같은 파일**이고 쿼리(`?w=64`, `?w=384`)로 크기만 다르다. 쿼리를 빼면 원본(관찰: 1024×1024)을 받는다.
 - 이미지 서버가 다른 출처 픽셀 읽기를 허용한다(`crossOrigin="anonymous"` + canvas `getImageData` 성공, zeta-ai.io 페이지에서 확인) → 브라우저 안 배경 제거 가능.
-- 유저 프로필: `user-plot-chat-profile-image/<id>`(직접 만든 프로필) 또는 제작자 프로필을 고르면 캐릭터와 같은 `profile-image/...` 형식.
+- 유저 프로필: `user-plot-chat-profile-image/<id>`(직접 만든 프로필) 또는 제작자 프로필을 고르면 캐릭터와 같은 `profile-image/...` 형식. 그림이 없을 때의 기본 아이콘은 `user-chat-profile-image/default-profile-light.png`(플롯 프로필 카드에서 확인, 대화 아바타에서는 미확인).
 - 시작 이미지: `plot-intro-image/<plotId>/...`, 플롯 표지: `plot-cover-image/<plotId>/...`.
 - 플롯 프로필 화면은 iframe이 아니라 바깥 페이지 `/ko/plots/<plotId>/profile?fromRoom=true`로 이동한다(헤더 제목 클릭). 캐릭터 한 명이 이미지 여러 장을 가질 수 있다. 대화방 페이지 HTML에 `plots/<plotId>` 링크가 있다.
 
