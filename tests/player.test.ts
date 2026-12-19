@@ -27,6 +27,28 @@ describe("Player", () => {
     expect(p.phase).toBe("input");
   });
 
+  it("생성 중인 줄은 글이 띄엄띄엄 들어와도 멈췄다 찍지 않고, 생성이 끝나면 원래 속도로 찍는다", () => {
+    const text = "창가에 기대선 채 한참 말이 없다가 손끝으로 유리를 천천히 문지른다";
+    const p = new Player();
+    let got = 4;
+    p.update(t([said("1", "하나", text.slice(0, got))], true));
+    let still = 0;
+    let longest = 0;
+    for (let ms = 10; got < text.length; ms += 10) {
+      const before = p.typed;
+      p.tick(10);
+      still = p.typed === before ? still + 10 : 0;
+      longest = Math.max(longest, still);
+      if (ms % 200 === 0) p.update(t([said("1", "하나", text.slice(0, (got += 4)))], true)); // 0.2초마다 4글자씩
+    }
+    expect(longest).toBeLessThan(150);
+
+    p.update(t([said("1", "하나", text)]));
+    const left = text.length - p.typed;
+    p.tick(left * 25 + 1); // 초당 40자
+    expect(p.phase).toBe("shown");
+  });
+
   it("시간이 흐르면 한 글자씩 나오고, Auto면 출력 뒤 저절로 넘어간다", () => {
     const p = new Player();
     p.update(t([said("1", "하나", "가나다라. 마바.")]));

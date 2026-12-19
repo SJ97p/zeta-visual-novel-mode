@@ -11,6 +11,12 @@ export type Phase =
 
 /** 초당 글자 수. 감정 "slow"는 절반 속도. */
 const CHARS_PER_SEC = 40;
+/**
+ * 생성 중인 줄은 글이 띄엄띄엄 들어온다. 다 따라잡고 멈췄다 다시 찍으면 멈칫거려 보이므로,
+ * 남은 글자를 이 시간에 나눠 찍을 만큼 속도를 늦춘다(남은 글이 적을수록 천천히, 아무리 늦어도 MIN 속도).
+ */
+const STREAM_BUFFER_SEC = 0.6;
+const STREAM_MIN_CHARS_PER_SEC = 8;
 /** 강조(**) 구간이 시작되기 전에 쉬는 시간 — "한 박자 늦게 등장". */
 const STRONG_PAUSE_MS = 250;
 /** Auto: 출력이 끝난 뒤 다음 줄로 넘어가기까지 기본 대기 + 글자당 대기. 이미지(CG)는 고정. */
@@ -172,7 +178,7 @@ export class Player {
     if (!line) return;
     if (this.phase === "typing") {
       this.budgetMs += ms;
-      const perChar = 1000 / (line.kind === "text" && line.emotion === "slow" ? CHARS_PER_SEC / 2 : CHARS_PER_SEC);
+      const perChar = 1000 / this.charsPerSec(line);
       while (this.typed < lengthOf(line) && this.budgetMs >= this.costOfNext(line, perChar)) {
         this.budgetMs -= this.costOfNext(line, perChar);
         this.typed += 1;
@@ -186,6 +192,13 @@ export class Player {
       const wait = line.kind === "image" ? AUTO_IMAGE_MS : AUTO_BASE_MS + AUTO_PER_CHAR_MS * lengthOf(line);
       if (this.shownMs >= wait) this.next();
     }
+  }
+
+  private charsPerSec(line: Line): number {
+    const full = line.kind === "text" && line.emotion === "slow" ? CHARS_PER_SEC / 2 : CHARS_PER_SEC;
+    if (this.complete(this.index)) return full;
+    const left = lengthOf(line) - this.typed;
+    return Math.min(full, Math.max(STREAM_MIN_CHARS_PER_SEC, left / STREAM_BUFFER_SEC));
   }
 
   /** 다음 글자를 내보내는 데 드는 시간. 강조 구간의 첫 글자 앞에서는 잠깐 쉰다. */
