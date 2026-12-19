@@ -22,7 +22,10 @@ export type Line =
       style: "narration" | "speech";
       speaker: Speaker | null;
       runs: Run[];
+      /** 글자·대사창 연출. 대사에만 있다. */
       emotion: Emotion;
+      /** 화자의 움직임. 대사와 묘사 모두에 있고, 화자가 없는 상황 서술은 none. */
+      motion: Emotion;
     }
   | { kind: "image"; id: string; url: string; tall: boolean }
   | { kind: "unknown"; id: string; text: string };
@@ -70,7 +73,8 @@ function blockToLines(block: Block): Line[] {
             style: p.kind,
             speaker,
             runs,
-            emotion: p.kind === "speech" ? emotionOf(text) : "none",
+            emotion: p.kind === "speech" ? emotionOf(text, "speech") : "none",
+            motion: speaker ? emotionOf(text, p.kind) : "none",
           };
         }),
       );

@@ -37,13 +37,37 @@ describe("splitSentences", () => {
 });
 
 describe("emotionOf", () => {
-  it("가장 강한 규칙 하나만 고른다", () => {
-    expect(emotionOf("뭐라고?!")).toBe("flash");
-    expect(emotionOf("꺼져!!")).toBe("shake");
-    expect(emotionOf("안녕!")).toBe("pop");
-    expect(emotionOf("그게… 있잖아")).toBe("slow");
-    expect(emotionOf("좋아~")).toBe("wave");
-    expect(emotionOf("그래.")).toBe("none");
+  it("대사: 기호에서 가장 강한 규칙 하나만 고른다", () => {
+    expect(emotionOf("뭐라고?!", "speech")).toBe("flash");
+    expect(emotionOf("꺼져!!", "speech")).toBe("shake");
+    expect(emotionOf("안녕!", "speech")).toBe("pop");
+    expect(emotionOf("그게… 있잖아", "speech")).toBe("slow");
+    expect(emotionOf("좋아~", "speech")).toBe("wave");
+    expect(emotionOf("그래.", "speech")).toBe("none");
+    expect(emotionOf("깜짝 놀랐어.", "speech")).toBe("none"); // 단어는 묘사에서만 본다
+  });
+
+  it.each([
+    ["깜짝 놀라 어깨를 움츠린다.", "flash"],
+    ["놀란 눈으로 쳐다본다.", "flash"],
+    ["버럭 소리를 지른다.", "shake"],
+    ["소리를 빽 질렀다.", "shake"],
+    ["주먹을 불끈 쥔다.", "pop"],
+    ["고개를 푹 숙인다.", "slow"],
+    ["한숨을 내쉰다.", "slow"],
+    ["환하게 웃는다.", "wave"],
+    ["옅은 미소를 짓는다.", "wave"],
+    ["문을 연다!", "none"], // 기호는 대사에서만 본다
+  ])("묘사의 단어: %s → %s", (text, emotion) => {
+    expect(emotionOf(text, "narration")).toBe(emotion);
+  });
+
+  it.each(["비웃는다.", "코웃음을 친다.", "쓴웃음을 짓는다.", "웃음기 없는 얼굴.", "미소녀가 서 있다.", "놀라운 솜씨다.", "그를 깜짝 놀라게 한다.", "한숨도 못 잤다."])("겹치는 말은 빼고 본다: %s", (text) => {
+    expect(emotionOf(text, "narration")).toBe("none");
+  });
+
+  it.each(["전혀 놀라지 않는다.", "웃지 못했다.", "미소를 짓지 않는다.", "고개를 숙이지 않았다.", "움찔하지도 않는다."])("하지 않은 행동은 뺀다: %s", (text) => {
+    expect(emotionOf(text, "narration")).toBe("none");
   });
 });
 
@@ -64,6 +88,31 @@ describe("toLines", () => {
     ]);
     const last = lines[3]!;
     if (last.kind === "text") expect(last.speaker?.imageUrl).toBe("https://image.zeta-ai.io/profile-image/하나.png");
+  });
+});
+
+describe("toLines 인물 움직임", () => {
+  it("인물의 대사와 묘사에는 움직임이 있고, 화자 없는 상황 서술에는 없다", () => {
+    const lines = toLines(
+      transcript([
+        {
+          kind: "character",
+          id: "c",
+          speaker: "하나",
+          avatarUrl: null,
+          paragraphs: [
+            { kind: "narration", runs: plain("깜짝 놀란다.") },
+            { kind: "speech", runs: plain("뭐라고?!") },
+          ],
+        },
+        { kind: "narrator", id: "n", paragraphs: [{ kind: "narration", runs: plain("모두가 깜짝 놀란다.") }] },
+      ]),
+    );
+    expect(lines.map((l) => (l.kind === "text" ? [l.emotion, l.motion] : l.kind))).toEqual([
+      ["none", "flash"],
+      ["flash", "flash"],
+      ["none", "none"],
+    ]);
   });
 });
 

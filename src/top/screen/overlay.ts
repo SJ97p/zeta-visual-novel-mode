@@ -4,6 +4,7 @@
 // 배경·CG는 미리 받아 둔(preload) 것만, 스탠딩은 받은 주소만 갈아 끼운다(준비되는 동안에는 이전 그림을 유지).
 import type { Episode } from "../../messages/protocol";
 import type { Block, Paragraph, Run } from "../../zeta/transcript";
+import type { Emotion } from "../../script/emotion";
 import type { Line } from "../../script/lines";
 import { BacklogPanel, type BacklogView } from "./backlogPanel";
 import type { Chip, RichNode } from "../plot/plotProfile";
@@ -136,6 +137,8 @@ export interface SpriteView {
   cutout: boolean;
   /** 말하는 쪽이 아니라 듣는 쪽이다. */
   listening: boolean;
+  /** 이 줄(line)에서 할 움직임. 줄이나 감정이 바뀔 때 한 번 튼다. */
+  motion: { emotion: Emotion; line: string };
 }
 
 /** 스탠딩 세 자리. 빈 자리는 null. */
@@ -680,18 +683,22 @@ export class Overlay {
 /** 이미지가 없는 캐릭터·유저용 실루엣(Codex로 만든 투명 PNG → public/sprites/silhouette.webp). */
 const SILHOUETTE_URL = chrome.runtime.getURL("sprites/silhouette.webp");
 
-/** 스탠딩 한 자리. 이미지·실루엣 요소를 하나씩 들고 재사용한다. */
+/** 스탠딩 한 자리. 이미지·실루엣 요소를 하나씩 들고 재사용한다. 움직임은 둘을 감싼 body에 준다(그림이 바뀌어도 다시 틀지 않게). */
 class SpriteSlot {
+  private body = document.createElement("div");
   private img = document.createElement("img");
   private silhouette = document.createElement("img");
   private key = "";
+  private motionKey = "";
 
   constructor(private el: HTMLElement) {
+    this.body.className = "body";
     this.img.decoding = "async";
     this.silhouette.className = "silhouette";
     this.silhouette.alt = "";
     this.silhouette.src = SILHOUETTE_URL;
-    this.el.append(this.img, this.silhouette);
+    this.body.append(this.img, this.silhouette);
+    this.el.append(this.body);
     this.useSilhouette();
   }
 
@@ -699,6 +706,7 @@ class SpriteSlot {
   show(want: SpriteView | null) {
     toggle(this.el, "on", !!want);
     toggle(this.el, "listening", !!want?.listening);
+    if (want) this.move(want.motion);
     if (!want || want.image === undefined) return;
     const key = `${want.name}|${want.image}`;
     if (key === this.key) return;
@@ -707,6 +715,14 @@ class SpriteSlot {
     this.img.alt = want.name;
     this.img.src = want.image;
     this.useImage(want.cutout ? "cutout" : "portrait");
+  }
+
+  private move({ emotion, line }: SpriteView["motion"]) {
+    const key = `${line}|${emotion}`;
+    if (key === this.motionKey) return;
+    this.motionKey = key;
+    this.body.className = "body";
+    if (emotion !== "none") restartAnimation(this.body, `move-${emotion}`);
   }
 
   private useSilhouette() {

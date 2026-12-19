@@ -75,6 +75,12 @@
 .sprite.listening {
   filter: brightness(0.5) saturate(0.7);
 }
+.sprite .body {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+  transition: transform 0.4s ease-out; /* 가라앉았다가 다음 줄에 제자리로 */
+}
 .sprite img {
   width: 100%;
   height: 100%;
@@ -93,6 +99,68 @@
 .sprite.portrait img {
   -webkit-mask-image: radial-gradient(ellipse 48% 62% at 50% 40%, #000 62%, transparent 100%);
   mask-image: radial-gradient(ellipse 48% 62% at 50% 40%, #000 62%, transparent 100%);
+}
+
+/* 인물 움직임(src/script/emotion.ts 규칙과 짝). 거리는 인물 크기에 대한 비율 */
+.move-flash {
+  animation: move-flash 0.52s ease-out;
+}
+.move-shake {
+  animation: move-shake 0.48s ease-out;
+}
+.move-pop {
+  animation: move-pop 0.28s ease-out;
+}
+.sprite .move-slow {
+  transform: translateY(6%);
+  transition: transform 1.1s ease-in-out;
+}
+.move-wave {
+  animation: move-wave 1.3s ease-in-out;
+}
+@keyframes move-flash {
+  17% {
+    transform: translateY(-8%);
+  }
+  33% {
+    transform: translate(-3%, -1.5%);
+  }
+  50% {
+    transform: translateX(3%);
+  }
+  67% {
+    transform: translateX(-2%);
+  }
+  83% {
+    transform: translateX(1%);
+  }
+}
+@keyframes move-shake {
+  25% {
+    transform: translateX(-2.5%) scale(1.08);
+  }
+  50% {
+    transform: translateX(2.5%) scale(1.08);
+  }
+  75% {
+    transform: translateX(-1.5%) scale(1.06);
+  }
+}
+@keyframes move-pop {
+  50% {
+    transform: translateY(-5%);
+  }
+}
+@keyframes move-wave {
+  25% {
+    transform: translateY(-1.5%) rotate(1.8deg);
+  }
+  50% {
+    transform: none;
+  }
+  75% {
+    transform: translateY(-1.5%) rotate(-1.8deg);
+  }
 }
 
 /* ── CG(전체 화면 이미지) ───────────── */

@@ -173,3 +173,20 @@ describe("Overlay 에피소드 선택지", () => {
     expect(root.querySelector<HTMLElement>(".episodes")!.hidden).toBe(true);
   });
 });
+
+describe("Overlay 인물 움직임", () => {
+  it("줄이 바뀔 때 한 번 틀고, 그림만 바뀌면 다시 틀지 않으며, 다음 줄에서 푼다", () => {
+    const overlay = new Overlay(handlers);
+    const draw = (image: string | null, emotion: "none" | "slow", line: string) =>
+      overlay.render(view({ intro: null, sprites: { left: null, right: null, center: { name: "하나", image, cutout: false, listening: false, motion: { emotion, line } } } }));
+    const roots = document.querySelectorAll("zeta-vn-root");
+    const body = roots[roots.length - 1]!.shadowRoot!.querySelector<HTMLElement>(".sprite.center .body")!;
+    const changes = vi.spyOn(body, "className", "set");
+    draw(null, "slow", "l1");
+    expect(body.classList.contains("move-slow")).toBe(true);
+    draw("a.png", "slow", "l1");
+    expect(changes).toHaveBeenCalledTimes(1);
+    draw("a.png", "none", "l2");
+    expect(body.className).toBe("body");
+  });
+});

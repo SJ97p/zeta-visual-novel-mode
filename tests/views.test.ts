@@ -52,3 +52,19 @@ describe("스탠딩 그림 고르기", () => {
     expect(center(DEFAULT_ICON, "cutout", { cutout: "data:cut", portrait: DEFAULT_ICON })).toEqual(silhouette);
   });
 });
+
+describe("스탠딩 움직임", () => {
+  const say = (id: string, kind: "character" | "user", speaker: string, text: string): Block => ({
+    kind, id, speaker, avatarUrl: null, paragraphs: [{ kind: "speech", runs: [{ text, strong: false }] }],
+  });
+
+  it("둘이 서 있으면 말하는 쪽만 움직이고 듣는 쪽은 가만히 있다", () => {
+    const room = new RoomSession();
+    const blocks = [say("a", "character", "하나", "안녕."), say("b", "user", "JR", "뭐라고?!")];
+    room.receive({ type: "transcript", transcript: { roomTitle: "", blocks, generating: false } });
+    room.jumpTo(1);
+    const { left, right } = roomView(room, true, null, "portrait").sprites;
+    expect([left!.name, left!.motion.emotion]).toEqual(["JR", "flash"]);
+    expect([right!.name, right!.motion.emotion]).toEqual(["하나", "none"]);
+  });
+});

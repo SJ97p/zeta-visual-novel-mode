@@ -30,7 +30,7 @@ export function roomView(room: RoomSession, visible: boolean, launcher: string |
     title: room.transcript?.roomTitle ?? "",
     // 에피소드를 고르는 동안에는 대사창·입력·스탠딩 대신 선택지만 보여 준다.
     dialogue: dialogueView(room.player, { chat: !episodes, hideLine: !!episodes }),
-    sprites: episodes ? NO_SPRITES : spritesView(stage, standing),
+    sprites: episodes ? NO_SPRITES : spritesView(stage, standing, room.player.current),
     background: resolveBackground(background, room.profile?.coverUrl ?? null),
     choices: choicesView(room.suggestions),
     episodes,
@@ -58,29 +58,36 @@ export function dialogueView(player: Player, { chat, hideLine }: { chat: boolean
 }
 
 const NO_SPRITES: SpritesView = { left: null, center: null, right: null };
+const NO_MOTION: SpriteView["motion"] = { emotion: "none", line: "" };
 
-/** 배치 → 스탠딩 세 자리. 혼자면 가운데, 둘이면 좌우(말하지 않는 쪽은 듣는 중). */
-function spritesView(stage: Stage, standing: StandingMode): SpritesView {
-  if (stage.mode === "center") return { ...NO_SPRITES, center: spriteView(stage.speaker, false, standing) };
+/** 배치 → 스탠딩 세 자리. 혼자면 가운데, 둘이면 좌우(말하지 않는 쪽은 듣는 중). 지금 줄(line)의 움직임은 말하는 쪽만 한다. */
+function spritesView(stage: Stage, standing: StandingMode, line: Line | null): SpritesView {
+  const sprite = (speaker: Speaker, listening: boolean): SpriteView => ({
+    ...spriteImage(speaker, standing),
+    name: speaker.name,
+    listening,
+    motion: !listening && line?.kind === "text" ? { emotion: line.motion, line: line.id } : NO_MOTION,
+  });
+  if (stage.mode === "center") return { ...NO_SPRITES, center: sprite(stage.speaker, false) };
   if (stage.mode === "pair") {
-    return { ...NO_SPRITES, left: spriteView(stage.left, stage.active !== "left", standing), right: spriteView(stage.right, stage.active !== "right", standing) };
+    return { ...NO_SPRITES, left: sprite(stage.left, stage.active !== "left"), right: sprite(stage.right, stage.active !== "right") };
   }
   return NO_SPRITES;
 }
 
-/** 인물 한 명의 스탠딩. 그림이 없으면 실루엣(null), 있으면 지금 쓸 수 있는 주소를 표(readyStanding)에 묻는다. */
-function spriteView(speaker: Speaker, listening: boolean, standing: StandingMode): SpriteView {
+/** 인물 한 명의 스탠딩 그림. 그림이 없으면 실루엣(null), 있으면 지금 쓸 수 있는 주소를 표(readyStanding)에 묻는다. */
+function spriteImage(speaker: Speaker, standing: StandingMode): Pick<SpriteView, "image" | "cutout"> {
   const url = speaker.imageUrl;
   if (url && speaker.cutoutOnly) {
     // 누끼가 원본과 다른 주소로 왔을 때만 사람이 있는 그림이다. 기다리는 중·사람 없음·저사양은 실루엣.
     const cut = standing === "cutout" ? readyStanding(url, "cutout") : null;
     const person = !!cut && cut !== url;
-    return { name: speaker.name, image: person ? cut : null, cutout: person, listening };
+    return { image: person ? cut : null, cutout: person };
   }
   let image = url ? readyStanding(url, standing) : null;
   // 고품질 누끼가 아직이면 원본을 초상화로 먼저 보여 준다(누끼가 오면 다음 프레임에 바뀐다).
   if (url && image === undefined && standing === "cutout") image = readyStanding(url, "portrait");
-  return { name: speaker.name, image, cutout: !!image && image !== url, listening };
+  return { image, cutout: !!image && image !== url };
 }
 
 /** 제타 추천은 3칸. 아직 생성 중인 칸은 빈 카드로 채운다. */
