@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitBox, mainComponent, refineMask } from "../src/cutout/mask";
+import { fitBox, isUsableCutout, mainComponent, refineMask } from "../src/cutout/mask";
 
 /** w×h 격자에 사각형(x0,y0,x1,y1 포함) 영역을 value로 채운다. */
 function grid(w: number, h: number, rects: [number, number, number, number, number][], fill = 0): Float32Array {
@@ -33,6 +33,23 @@ describe("refineMask", () => {
     expect(alpha[50 * w + 0]).toBe(0); // 왼쪽 끝
     expect(alpha[0 * w + 50]).toBe(0); // 위 끝
     expect(alpha[99 * w + 50]).toBe(255); // 아래 끝은 유지
+  });
+});
+
+describe("isUsableCutout", () => {
+  const usable = (rects: [number, number, number, number, number][], fill = 0) => isUsableCutout(refineMask(grid(200, 200, rects, fill), 200, 200));
+
+  it("인물이 알맞게 남으면 쓴다", () => {
+    expect(usable([[50, 40, 150, 199, 1]])).toBe(true);
+  });
+
+  it("인물을 못 찾았거나 작은 조각만 남으면 쓰지 않는다", () => {
+    expect(usable([], 0.1)).toBe(false);
+    expect(usable([[95, 95, 105, 105, 1]])).toBe(false);
+  });
+
+  it("배경까지 전부 남으면 쓰지 않는다", () => {
+    expect(usable([], 1)).toBe(false);
   });
 });
 

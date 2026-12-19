@@ -2,11 +2,11 @@
 // 이미지는 사용자 브라우저 밖으로 나가지 않는다. 결과는 Cache API에 보관해 다음부터 바로 쓴다.
 import * as ort from "onnxruntime-web/wasm";
 import type { CutoutResponse, OffscreenCutoutRequest } from "../messages/cutoutProtocol";
-import { fitBox, MODEL_SIZE, refineMask } from "./mask";
+import { fitBox, isUsableCutout, MODEL_SIZE, refineMask } from "./mask";
 
 // 결과 캐시 이름. 후처리 방식을 바꾸면 숫자를 올린다(이전 결과를 쓰지 않게).
 /** offscreen 문서에서 누끼 모델을 한 장씩 돌리고 결과를 캐시에 보관해 돌려준다. 구현: SJ97p */
-const CACHE_NAME = "cutout-v1";
+const CACHE_NAME = "cutout-v2";
 
 /**
  * onnxruntime은 여러 스레드로 돌 때 이 파일을 보조 작업자(Worker)에서도 다시 불러온다.
@@ -24,6 +24,7 @@ function getSession(): Promise<ort.InferenceSession> {
 let queue: Promise<unknown> = Promise.resolve();
 
 if (inDocument) {
+  void deleteOldCaches();
   ort.env.wasm.wasmPaths = { wasm: chrome.runtime.getURL("ort/ort-wasm-simd-threaded.wasm") };
   // 교차 출처 격리(manifest의 COOP/COEP)가 되면 여러 스레드, 아니면 한 스레드.
   ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
@@ -43,10 +44,19 @@ if (inDocument) {
   });
 }
 
-async function cutout(url: string): Promise<string> {
+/** 이름의 숫자가 다른 예전 결과를 지운다(다시 쓰지 않으므로 자리만 차지한다). */
+async function deleteOldCaches() {
+  for (const name of await caches.keys()) if (name.startsWith("cutout-") && name !== CACHE_NAME) await caches.delete(name);
+}
+
+/** 원본 이미지 주소 → 누끼(data URL). 잘못된 누끼면 null이고, 다시 돌리지 않게 빈 결과로 표시해 둔다. */
+async function cutout(url: string): Promise<string | null> {
   const cache = await caches.open(CACHE_NAME);
   const hit = await cache.match(url);
-  if (hit) return blobToDataUrl(await hit.blob());
+  if (hit) {
+    const saved = await hit.blob();
+    return saved.size ? blobToDataUrl(saved) : null;
+  }
 
   const image = await createImageBitmap(await (await fetch(url)).blob());
   const { width: w0, height: h0 } = image;
@@ -74,6 +84,10 @@ async function cutout(url: string): Promise<string> {
   const raw = new Float32Array(box.w * box.h);
   for (let y = 0; y < box.h; y++) raw.set(out.subarray((box.top + y) * MODEL_SIZE + box.left, (box.top + y) * MODEL_SIZE + box.left + box.w), y * box.w);
   const alpha = refineMask(raw, box.w, box.h);
+  if (!isUsableCutout(alpha)) {
+    await cache.put(url, new Response(null));
+    return null;
+  }
 
   // 3) 알파를 원본 크기로 늘려 원본 그림에 씌운다(destination-in: 알파가 있는 곳만 남김).
   const maskCanvas = new OffscreenCanvas(box.w, box.h);

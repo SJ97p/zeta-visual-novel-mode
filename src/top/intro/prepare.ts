@@ -9,7 +9,7 @@ import { preload } from "../images/preload";
  * 저사양(portrait): 이미지 받기·디코딩 / 고품질(cutout): + 캐릭터 대표 이미지 누끼.
  */
 export function processKey(mode: StandingMode): string {
-  return mode === "cutout" ? "cutout-1" : "preload-1";
+  return mode === "cutout" ? "cutout-2" : "preload-1";
 }
 
 interface PrepRecord {

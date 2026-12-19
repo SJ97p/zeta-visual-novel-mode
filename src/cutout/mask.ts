@@ -28,6 +28,18 @@ export function refineMask(raw: Float32Array, w: number, h: number): Uint8Clampe
   return alpha;
 }
 
+/** 그림에서 인물로 남은 넓이가 이 범위를 벗어나면 잘못된 누끼다. 아래 = 인물을 못 찾음, 위 = 배경이 그대로 남음. */
+const MIN_AREA = 0.05;
+const MAX_AREA = 0.9;
+
+/** 다듬은 누끼를 스탠딩으로 써도 되는지 남은 넓이로 본다. 팔·머리카락이 잘린 것은 걸러 내지 못한다. */
+export function isUsableCutout(alpha: Uint8ClampedArray): boolean {
+  let kept = 0;
+  for (const a of alpha) if (a > 127) kept += 1;
+  const area = kept / alpha.length;
+  return area >= MIN_AREA && area <= MAX_AREA;
+}
+
 /**
  * 인물이 여럿이면(단체 이미지·뒤쪽 인물) 하나만 남긴다: 확실한 픽셀(>0.5)을 4방향으로 이어 덩어리를 나누고,
  * "넓이 × 가운데에 가까운 정도"가 가장 큰 덩어리와 그 주변 KEEP_RADIUS 안만 남긴다.
