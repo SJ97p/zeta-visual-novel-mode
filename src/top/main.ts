@@ -60,8 +60,8 @@ const overlay = new Overlay({
   toggleStandingMode: () => {
     const next = standingMode() === "cutout" ? "portrait" : "cutout";
     void saveStandingMode(next).then(() => {
-      // 고품질로 바꾸면 처리 방식이 달라져 준비 기록이 맞지 않으므로, 지금 방의 플롯을 다시 준비한다(짧은 로딩 또는 연출).
-      if (page.kind === "room" && room.profile && !intro.session) void intro.start(room.profile, "room", room.player.auto);
+      // 품질이 바뀌면 준비 기록이 맞지 않으므로 지금 방의 플롯을 다시 준비한다. 대화는 멈추지 않는다.
+      if (page.kind === "room" && room.profile && !intro.session) void intro.prepareQuietly(room.profile);
     });
   },
 });

@@ -6,7 +6,7 @@ import { preloadAll } from "../images/preload";
 import type { Page } from "../page";
 import { clickStartChat, profileImages, type PlotProfile } from "../plot/plotProfile";
 import { IntroSession, introMode } from "./introSession";
-import { isPreparing, isTitleSkipped, missingImages, prepare, setTitleSkipped } from "./prepare";
+import { isPreparing, isTitleSkipped, missingImages, prepare, setTitleSkipped, whenPrepared } from "./prepare";
 
 /** 로딩 연출을 띄울지·끝낼지 정하고 띄운 연출의 상태를 갖는다. 구현: SJ97p */
 export class IntroDirector {
@@ -54,9 +54,17 @@ export class IntroDirector {
     this.current = session;
     this.context = context;
     this.skipped = skipped;
-    // 스탠딩에 쓰는 이미지 = 캐릭터마다 첫 이미지(대화 아바타와 같은 파일). 고품질이면 이것들만 누끼한다.
-    const standing = profile.characters.flatMap((c) => c.imageUrls.slice(0, 1));
-    void prepare(plotId, images, todo, standing, mode, (p) => (session.progress = p)).then(() => (session.ready = true));
+    void prepare(plotId, images, todo, standingImages(profile), mode, (p) => (session.progress = p)).then(() => (session.ready = true));
+  }
+
+  /** 대화 중 스탠딩 품질을 바꿨을 때: 연출 없이 뒤에서 새 품질로 준비만 한다(화면은 준비되는 그림부터 바뀐다). */
+  async prepareQuietly(profile: PlotProfile): Promise<void> {
+    const { plotId } = profile;
+    await whenPrepared(plotId); // 앞 품질로 준비 중이면 끝난 뒤에 한다
+    const mode = standingMode();
+    const images = profileImages(profile);
+    const todo = await missingImages(plotId, images, mode);
+    if (todo.length) await prepare(plotId, images, todo, standingImages(profile), mode, () => {});
   }
 
   /** 매 프레임: 소개글 타자를 진행하고, 끝까지 봤거나 짧은 로딩이면 준비가 끝나는 대로 시작한다. */
@@ -89,4 +97,9 @@ export class IntroDirector {
     this.skipped = !this.skipped;
     void setTitleSkipped(this.current.profile.plotId, this.skipped);
   }
+}
+
+/** 스탠딩에 쓰는 이미지 = 캐릭터마다 첫 이미지(대화 아바타와 같은 파일). 고품질이면 이것들만 누끼한다. */
+function standingImages(profile: PlotProfile): string[] {
+  return profile.characters.flatMap((c) => c.imageUrls.slice(0, 1));
 }

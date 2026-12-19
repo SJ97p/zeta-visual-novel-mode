@@ -44,6 +44,11 @@ export function isPreparing(plotId: string): boolean {
   return running.has(plotId);
 }
 
+/** 진행 중인 준비가 끝나기를 기다린다. 없으면 바로 끝난다. */
+export async function whenPrepared(plotId: string): Promise<void> {
+  await running.get(plotId);
+}
+
 // todo를 받아 두고, 고품질 모드면 그중 standing(스탠딩에 쓰는 캐릭터 대표 이미지 = 대화 아바타와 같은 파일)에 든 것은
 // 누끼까지 처리한다. 끝나면 기록을 all(지금 플롯의 이미지 전부)로 갱신한다. 기록에서 사라진 이미지(제작자가 지운 것)는 빠진다.
 /** 플롯 이미지를 준비(받기·고품질이면 누끼)하고 준비 기록과 진행률을 남긴다. 구현: SJ97p */
