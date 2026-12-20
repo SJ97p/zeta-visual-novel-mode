@@ -58,6 +58,26 @@ describe("IntroDirector.prepareQuietly", () => {
   });
 });
 
+describe("받지 못한 그림", () => {
+  it("준비 기록에 넣지 않아 다음에 그 그림만 다시 준비한다", async () => {
+    const store: Record<string, unknown> = {};
+    vi.stubGlobal("chrome", {
+      storage: { local: { get: async (key: string) => ({ [key]: store[key] }), set: async (items: object) => void Object.assign(store, items) } },
+    });
+    vi.mocked(standingMode).mockReturnValue("portrait");
+    vi.mocked(preload).mockImplementation(async (url) => url !== "a2.png");
+    const intro = new IntroDirector();
+    await intro.prepareQuietly(profile);
+    expect(store["prep:p1"]).toEqual({ version: "preload-1", images: ["cover.png", "a.png"] });
+
+    vi.mocked(preload).mockClear();
+    vi.mocked(preload).mockImplementation(async () => true);
+    await intro.prepareQuietly(profile);
+    expect(vi.mocked(preload).mock.calls).toEqual([["a2.png", true]]);
+    expect(store["prep:p1"]).toEqual({ version: "preload-1", images: ["cover.png", "a.png", "a2.png"] });
+  });
+});
+
 describe("IntroDirector 프로필에서 대화 시작", () => {
   const START = `<button data-testid="plot-profile-start-chat">이어서 대화하기</button>`;
   beforeEach(() => {

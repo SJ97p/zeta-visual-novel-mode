@@ -50,7 +50,8 @@ export async function whenPrepared(plotId: string): Promise<void> {
 }
 
 // todo를 받아 두고, 고품질 모드면 그중 standing(스탠딩에 쓰는 캐릭터 대표 이미지 = 대화 아바타와 같은 파일)에 든 것은
-// 누끼까지 처리한다. 끝나면 기록을 all(지금 플롯의 이미지 전부)로 갱신한다. 기록에서 사라진 이미지(제작자가 지운 것)는 빠진다.
+// 누끼까지 처리한다. 끝나면 기록을 all(지금 플롯의 이미지 전부)에서 받지 못한 것을 뺀 목록으로 갱신한다
+// (받지 못한 것은 다음에 다시 준비한다). 기록에서 사라진 이미지(제작자가 지운 것)는 빠진다.
 /** 플롯 이미지를 준비(받기·고품질이면 누끼)하고 준비 기록과 진행률을 남긴다. 구현: SJ97p */
 export function prepare(
   plotId: string,
@@ -67,7 +68,12 @@ export function prepare(
   let done = 0;
   const step = () => onProgress({ done: ++done, total });
   onProgress({ done, total });
-  const job = Promise.all(todo.map((url) => preload(url).then(step)))
+  const missed = new Set<string>();
+  const receive = async (url: string) => {
+    if (!(await preload(url, true))) missed.add(url);
+    step();
+  };
+  const job = Promise.all(todo.map(receive))
     .then(async () => {
       // 누끼는 offscreen 문서에서 한 장씩 처리된다. 실패한 장은 화면에서 초상화로 대신한다.
       for (const url of cutouts) {
@@ -76,7 +82,7 @@ export function prepare(
       }
     })
     .then(async () => {
-      const record: PrepRecord = { version: processKey(mode), images: all };
+      const record: PrepRecord = { version: processKey(mode), images: all.filter((url) => !missed.has(url)) };
       try {
         await chrome.storage.local.set({ [prepKey(plotId)]: record });
       } catch {
