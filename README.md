@@ -4,22 +4,22 @@
 
 제타 웹은 화면 가운데의 좁은 세로 칸에 대화를 보여 줍니다. 이 익스텐션을 켜면 같은 대화를 배경과 인물이 있는 장면으로 한 줄씩 넘겨 볼 수 있습니다. 대화는 제타에 그대로 저장되고, 끄면 원래 화면으로 돌아옵니다.
 
+![대화 화면. 노을 지는 교실에 두 인물이 마주 서 있고 아래 대사창에 대사가 나온다](Docs/images/dialogue.jpg)
+
+![선택지 화면. 추천 답변 세 개가 선택지로 떠 있고 아래에 입력창이 있다](Docs/images/choices.jpg)
+
+예시 대화로 만든 화면입니다. 그림이 있는 인물은 실루엣 대신 자기 그림으로 나옵니다.
+
 ## 설치
 
-PC용 크롬, [Git](https://git-scm.com), [Node.js](https://nodejs.org) 최신 LTS 버전이 필요합니다. Git이 없으면 GitHub의 **Code > Download ZIP**으로 받아 압축을 풀고, 그 폴더에서 `npm ci`부터 실행합니다.
+PC용 크롬이 필요합니다.
 
-1. 저장소를 받아 빌드합니다. 끝나면 `dist` 폴더가 생깁니다.
-
-   ```
-   git clone https://github.com/SJ97p/zeta-visual-novel-mode.git
-   cd zeta-visual-novel-mode
-   npm ci
-   npm run build
-   ```
-
+1. [Releases](https://github.com/SJ97p/zeta-visual-novel-mode/releases/latest)에서 `zeta-visual-novel-mode-<버전>.zip`을 받아 압축을 풉니다. 설치한 뒤에도 쓰는 폴더이니 지우지 않을 곳에 둡니다.
 2. 크롬 주소창에 `chrome://extensions`를 입력하고, 오른쪽 위 **개발자 모드**를 켭니다.
-3. **압축해제된 확장 프로그램을 로드합니다**를 누르고 `dist` 폴더를 고릅니다.
+3. **압축해제된 확장 프로그램을 로드합니다**를 누르고, 압축을 푼 폴더에서 `manifest.json`이 들어 있는 폴더를 고릅니다.
 4. 제타를 열고(이미 열려 있었다면 새로고침하고) 작품 소개 화면이나 대화방으로 들어갑니다. 오른쪽 아래에 보라색 시작 버튼이 보이면 설치된 것입니다. 안 보이면 `chrome://extensions`에서 익스텐션이 켜져 있는지 확인하고 탭을 새로고침합니다.
+
+코드에서 직접 빌드하려면 아래 [개발](#개발)을 봅니다.
 
 ## 사용법
 
@@ -89,6 +89,17 @@ flowchart TB
 
 ## 개발
 
+[Git](https://git-scm.com)과 [Node.js](https://nodejs.org) 최신 LTS 버전이 필요합니다. 빌드하면 `dist` 폴더가 생기고, 설치할 때 이 폴더를 고릅니다.
+
+```
+git clone https://github.com/SJ97p/zeta-visual-novel-mode.git
+cd zeta-visual-novel-mode
+npm ci
+npm run build
+```
+
+고치면서 볼 때는 다음을 씁니다.
+
 ```
 npm run watch      # 고칠 때마다 다시 빌드
 npm run typecheck  # 타입 검사
@@ -108,3 +119,5 @@ npm test           # 테스트
 - 배경 지우기 모델: [anime-segmentation](https://github.com/SkyTNT/anime-segmentation)(Apache-2.0)의 ISNet을 int8로 줄인 것(`tools/make_cutout_model.py`)
 - 모델 실행: [ONNX Runtime Web](https://onnxruntime.ai)(MIT)
 - 배경과 실루엣 그림: 이미지 생성 AI로 만들었습니다. 사용한 지시문은 `art/`에 있습니다.
+
+모델과 실행 도구의 라이선스 원문은 `public/licenses/`에 있고, 설치 파일에도 함께 들어갑니다.
