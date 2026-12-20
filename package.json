@@ -1,6 +1,6 @@
 {
   "name": "zeta-visual-novel-mode",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "제타 웹 대화를 미연시(비주얼 노벨) 연출로 바꾸는 크롬 익스텐션",
   "type": "module",
