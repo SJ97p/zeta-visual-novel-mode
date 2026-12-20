@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // 대화방 상태: 켤 때 최신으로 다시 시작, 백로그에서 고른 줄·처음부터 재생.
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Block, Transcript } from "../src/zeta/transcript";
 import { RoomSession } from "../src/top/room/room";
 import { backlogView } from "../src/top/views";
@@ -16,6 +16,14 @@ const t = (blocks: Block[], atStart = false): Transcript => ({ roomTitle: "", bl
 const talk = [said("m1", "은채", "처음. 둘째."), said("m2", "JR", "응.", true), said("m3", "은채", "마지막.")];
 
 describe("RoomSession 시작 위치와 백로그", () => {
+  // 명령을 받을 제타 대화창(iframe) 대역.
+  beforeEach(() => {
+    const frame = document.createElement("iframe");
+    frame.name = "zeta-scene-test";
+    document.body.append(frame);
+  });
+  afterEach(() => document.body.replaceChildren());
+
   it("목록을 맨 아래로 내렸다는 답(atLatest)이 오면 마지막 내 말 다음부터 다시 재생한다", () => {
     const room = new RoomSession();
     room.receive({ type: "transcript", transcript: t(talk) });
@@ -39,6 +47,25 @@ describe("RoomSession 시작 위치와 백로그", () => {
     room.jumpTo(0);
     expect(room.player.index).toBe(0);
     expect(room.backlogOpen).toBe(false);
+  });
+
+  it("대화창이 준비되기 전에 누른 불러오기는 보내지 못했으므로 기다리지 않고, 준비된 뒤 다시 누르면 불러온다", () => {
+    const room = new RoomSession();
+    room.loadOlder(false);
+    expect(backlogView(room).loading).toBe(false);
+    room.receive({ type: "transcript", transcript: t(talk) });
+    room.loadOlder(false);
+    expect(backlogView(room).loading).toBe(true);
+    room.receive({ type: "historyLoaded" });
+    expect(backlogView(room).loading).toBe(false);
+  });
+
+  it("대화창이 사라져 보내지 못했을 때도 기다리지 않는다", () => {
+    const room = new RoomSession();
+    room.receive({ type: "transcript", transcript: t(talk) });
+    document.body.replaceChildren();
+    room.loadOlder(true);
+    expect(backlogView(room).loading).toBe(false);
   });
 
   it("처음부터: 첫 대화까지 불러왔다는 답이 오면 맨 앞에서 재생한다", () => {

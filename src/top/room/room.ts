@@ -43,9 +43,12 @@ export class RoomSession {
   private frameReady = false;
   private sceneCache = { lines: null as unknown, index: -2, stage: stageAt([], -1), background: { kind: "none" } as Background };
 
-  command(cmd: TopCommand) {
-    if (!this.frameReady) return;
-    findSceneFrame()?.contentWindow?.postMessage(wrap(cmd), FRAME_ORIGIN);
+  /** 제타 대화창에 명령을 보낸다. 대화창이 준비되지 않았거나 없어서 보내지 못하면 false. */
+  command(cmd: TopCommand): boolean {
+    const target = this.frameReady ? findSceneFrame()?.contentWindow : null;
+    if (!target) return false;
+    target.postMessage(wrap(cmd), FRAME_ORIGIN);
+    return true;
   }
 
   /** 방을 떠난다: 아직 보내지 않은 명령(추천 패널 디바운스)을 취소한다. */
@@ -111,11 +114,10 @@ export class RoomSession {
     this.backlogOpen = open;
   }
 
-  /** 앞 대화 불러오기. all = 첫 대화까지 불러온 뒤 맨 앞에서 재생. 불러오는 중에는 다시 보내지 않는다. */
+  /** 앞 대화 불러오기. all = 첫 대화까지 불러온 뒤 맨 앞에서 재생. 불러오는 중에는 다시 보내지 않는다. 보내지 못했으면 기다리지 않는다(다시 누를 수 있게). */
   loadOlder(all: boolean) {
     if (this.loadingHistory !== "none") return;
-    this.loadingHistory = all ? "start" : "older";
-    this.command({ type: "loadOlder", all });
+    if (this.command({ type: "loadOlder", all })) this.loadingHistory = all ? "start" : "older";
   }
 
   /** 백로그에서 고른 줄부터 재생하고 백로그를 닫는다. */
