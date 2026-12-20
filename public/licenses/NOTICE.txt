@@ -1,0 +1,12 @@
+이 익스텐션에 함께 들어 있는 다른 사람의 저작물
+
+1. models/isnetis-int8.onnx
+   원본: anime-segmentation(SkyTNT)의 isnetis.onnx
+   https://github.com/SkyTNT/anime-segmentation
+   https://huggingface.co/skytnt/anime-seg
+   라이선스: Apache License 2.0 (anime-segmentation-LICENSE.txt)
+   바꾼 점: 파일 크기를 줄이려고 int8로 동적 양자화했습니다.
+
+2. ort/ 폴더와 offscreen.js 안의 ONNX Runtime Web
+   https://github.com/microsoft/onnxruntime
+   라이선스: MIT License (onnxruntime-LICENSE.txt)
