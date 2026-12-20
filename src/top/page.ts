@@ -1,6 +1,6 @@
 // 바깥 페이지가 지금 어느 화면인지와 그 화면의 플롯 id. 제타는 페이지 이동 없이 주소만 바꾸므로(SPA) 주소로 판별한다.
 
-/** 주소로 판별한 지금 바깥 페이지(대화방·플롯 프로필·그 밖)를 담는다. 구현: SJ97p */
+/** 주소로 지금 바깥 페이지(대화방·플롯 프로필·그 밖)를 판별하고, 그에 따라 켜기 버튼 이름과 화면을 잠시 내릴지를 정한다. 구현: SJ97p */
 export type Page = { kind: "room"; path: string } | { kind: "profile"; plotId: string } | { kind: "other" };
 
 export function pageFromPath(pathname: string): Page {

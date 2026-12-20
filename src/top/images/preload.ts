@@ -8,7 +8,7 @@ const jobs = new Map<string, Promise<boolean>>();
 const failed = new Set<string>();
 
 // 받아서 디코딩까지 끝나면 true, 실패하면 false. 같은 주소는 한 번만 받고, retry면 앞서 실패한 주소를 다시 받는다.
-/** 이미지를 미리 받아 디코딩까지 끝내 두고, 같은 주소는 한 번만 받는다. 구현: SJ97p */
+/** 이미지를 미리 받아 디코딩까지 끝내 둔다. 같은 주소는 한 번만 받고, 실패한 주소는 요청할 때만 다시 받는다. 구현: SJ97p */
 export function preload(url: string, retry = false): Promise<boolean> {
   if (retry && failed.delete(url)) jobs.delete(url);
   let job = jobs.get(url);
