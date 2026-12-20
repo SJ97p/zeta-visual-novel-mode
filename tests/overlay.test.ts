@@ -107,6 +107,24 @@ describe("Overlay 입력 차례", () => {
 });
 
 describe("Overlay 백로그", () => {
+  it("줄 수가 같아도 생성 중인 말의 글이 늘어나면 그 줄만 새로 그린다", () => {
+    const overlay = new Overlay(handlers);
+    const root = [...document.querySelectorAll("zeta-vn-root")].at(-1)!.shadowRoot!;
+    const backlog = (text: string) => ({
+      entries: [
+        { index: 0, speaker: "은채", text: "처음.", isUser: false, current: false },
+        { index: 2, speaker: "은채", text, isUser: false, current: true },
+      ],
+      canLoadMore: false, loading: false,
+    });
+    const rows = () => [...root.querySelectorAll<HTMLElement>(".backlog .entry")];
+    overlay.render(view({ intro: null, backlog: backlog("지금") }));
+    const [first] = rows();
+    overlay.render(view({ intro: null, backlog: backlog("지금 막 늘어난 말.") }));
+    expect(rows().map((row) => row.querySelector(".entry-text")!.textContent)).toEqual(["처음.", "지금 막 늘어난 말."]);
+    expect(rows()[0]).toBe(first); // 바뀌지 않은 줄은 그대로라 누르던 중이어도 끊기지 않는다
+  });
+
   it("목록을 그리고, 줄을 누르면 그 줄 번호로 jumpTo를 부른다. 첫 대화까지 불러왔으면 더 불러오기를 숨긴다", () => {
     const overlay = new Overlay(handlers);
     const backlog = {

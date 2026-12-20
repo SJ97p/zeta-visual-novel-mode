@@ -29,7 +29,8 @@ export class BacklogPanel {
   private list: HTMLElement;
   private more: HTMLButtonElement;
   private start: HTMLButtonElement;
-  private key = "";
+  /** 지금 목록에 그려 둔 줄들(화면의 줄과 순서가 같다). 다음 목록과 견줘 바뀐 줄만 다시 그린다. */
+  private shown: BacklogEntry[] = [];
 
   constructor(
     private panel: HTMLElement,
@@ -54,21 +55,34 @@ export class BacklogPanel {
     const opening = this.panel.hidden && !!view;
     this.panel.hidden = !view;
     if (!view) {
-      this.key = "";
+      this.shown = [];
       return;
     }
     this.more.hidden = !view.canLoadMore;
     this.more.disabled = this.start.disabled = view.loading;
     this.more.textContent = view.loading ? "불러오는 중…" : "더 불러오기";
 
-    const key = `${view.entries.length}|${view.entries[0]?.index}|${view.entries.find((e) => e.current)?.index}`;
-    if (key === this.key) return;
-    this.key = key;
-    // 앞에 말이 더 붙어도 보던 자리가 그대로 보이게, 아래에서부터의 거리를 유지한다.
-    const fromBottom = this.list.scrollHeight - this.list.scrollTop;
-    this.list.replaceChildren(...view.entries.map(buildEntry));
-    this.list.scrollTop = opening ? this.list.scrollHeight : this.list.scrollHeight - fromBottom;
+    const { shown, list } = this;
+    const { entries } = view;
+    if (entries.length === shown.length && entries.every((entry, i) => sameEntry(entry, shown[i]))) return;
+    this.shown = entries;
+
+    // 앞에 말이 더 붙었거나 맨 아래를 보던 중이면 아래에서부터의 거리를, 아니면(위쪽을 읽는 중 아래가 늘어남) 지금 자리를 유지한다.
+    const fromBottom = list.scrollHeight - list.scrollTop;
+    const followBottom = !sameEntry(entries[0], shown[0]) || fromBottom - list.clientHeight < 2;
+    entries.forEach((entry, i) => {
+      const row = list.children[i];
+      if (!row) list.append(buildEntry(entry));
+      else if (!sameEntry(entry, shown[i])) row.replaceWith(buildEntry(entry));
+    });
+    while (list.children.length > entries.length) list.lastElementChild!.remove();
+    if (opening) list.scrollTop = list.scrollHeight;
+    else if (followBottom) list.scrollTop = list.scrollHeight - fromBottom;
   }
+}
+
+function sameEntry(a: BacklogEntry | undefined, b: BacklogEntry | undefined): boolean {
+  return !!a && !!b && a.index === b.index && a.speaker === b.speaker && a.text === b.text && a.isUser === b.isUser && a.current === b.current;
 }
 
 function buildEntry(entry: BacklogEntry): HTMLElement {
