@@ -6,7 +6,7 @@ import { loadStandingMode, saveStandingMode, standingMode } from "./images/cutou
 import { logPlayer } from "./debugLog";
 import { IntroDirector } from "./intro/introDirector";
 import { Overlay } from "./screen/overlay";
-import { canonicalPlotId, launcherLabel, pageFromPath, waitRoomPlotId, type Page } from "./page";
+import { canonicalPlotId, coveredByZeta, launcherLabel, pageFromPath, waitRoomPlotId, type Page } from "./page";
 import { fetchPlotProfile, findFollowButton, readPlotProfile, readRenderedPlugins, rememberChips, withRememberedChips } from "./plot/plotProfile";
 import { RoomSession } from "./room/room";
 import { choicesView, introView, roomView } from "./views";
@@ -171,9 +171,10 @@ function step(now: number) {
   checkPage();
   checkPageDialog(now);
 
-  const roomVisible = page.kind === "room" && enabled && !room.blocked && !pageDialog;
+  const covered = coveredByZeta(page, !!pageDialog, room.blocked);
+  const roomVisible = page.kind === "room" && enabled && !covered;
   if (intro.session && enabled) {
-    intro.tick(dt);
+    if (!covered) intro.tick(dt); // 내려가 있는 동안 연출이 혼자 넘어가지 않게
   } else if (roomVisible) {
     room.tick(dt);
   }
@@ -183,7 +184,7 @@ function step(now: number) {
   const view =
     intro.session && enabled
       ? introView(intro.session, {
-          visible: !pageDialog,
+          visible: !covered,
           // 팔로우는 플롯 프로필 화면에서 시작했을 때만(제타의 실제 팔로우 버튼이 그 화면에 있다).
           follow: intro.fromProfile && page.kind === "profile" ? (findFollowButton(document)?.textContent?.trim() ?? null) : null,
           titleSkipped: intro.titleSkipped,

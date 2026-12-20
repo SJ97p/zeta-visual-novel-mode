@@ -1,7 +1,7 @@
-// 주소 → 페이지 판별, 켜기 버튼 이름, 로딩 연출 판정표.
+// 주소 → 페이지 판별, 켜기 버튼 이름, 화면 내리기, 로딩 연출 판정표.
 import { describe, expect, it } from "vitest";
 import { introMode } from "../src/top/intro/introSession";
-import { launcherLabel, pageFromPath } from "../src/top/page";
+import { coveredByZeta, launcherLabel, pageFromPath } from "../src/top/page";
 
 const PLOT = "0123abcd-0123-4567-89ab-0123456789ab";
 
@@ -23,6 +23,18 @@ describe("launcherLabel", () => {
     expect(launcherLabel(profile, true, false)).toBe("미연시로 시작");
     expect(launcherLabel(profile, true, true)).toBeNull();
     expect(launcherLabel({ kind: "other" }, false, false)).toBeNull();
+  });
+});
+
+describe("coveredByZeta", () => {
+  it("바깥 페이지의 창은 어디서든, 대화창의 창은 대화방에서만 화면을 내린다", () => {
+    const room = { kind: "room", path: "/rooms/r1" } as const;
+    const profile = { kind: "profile", plotId: PLOT } as const;
+    expect(coveredByZeta(room, false, false)).toBe(false);
+    expect(coveredByZeta(room, false, true)).toBe(true);
+    expect(coveredByZeta(room, true, false)).toBe(true);
+    expect(coveredByZeta(profile, true, false)).toBe(true);
+    expect(coveredByZeta(profile, false, true)).toBe(false); // 떠난 방에 남은 값
   });
 });
 

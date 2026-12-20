@@ -17,6 +17,11 @@ export function launcherLabel(page: Page, enabled: boolean, introShowing: boolea
   return null;
 }
 
+/** 제타 창이 떠서 미연시 화면(로딩 연출 포함)을 잠시 내려야 하는지. 대화창의 창(roomBlocked)은 대화방에 있을 때만 본다(떠난 방의 값이 남아 있을 수 있다). */
+export function coveredByZeta(page: Page, pageDialogOpen: boolean, roomBlocked: boolean): boolean {
+  return pageDialogOpen || (page.kind === "room" && roomBlocked);
+}
+
 export function plotIdFromPath(pathname: string): string | null {
   return pathname.match(/\/plots\/([0-9a-f-]{36})/)?.[1] ?? null;
 }
