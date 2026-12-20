@@ -62,7 +62,7 @@ PC용 크롬, [Git](https://git-scm.com), [Node.js](https://nodejs.org) 최신 L
 제타의 대화창은 바깥 페이지와 출처가 다른 iframe입니다. 그래서 코드를 실행되는 곳마다 나누고, 서로 메시지로만 주고받게 했습니다.
 
 ```mermaid
-flowchart LR
+flowchart TB
   frame["대화창 iframe<br>src/frame"] -- 읽은 대화 --> top["바깥 페이지<br>src/top"]
   top -- 보내기, 고르기 --> frame
   top -- 그림 주소 --> bg["background<br>src/background"]
