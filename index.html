@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>제타 미연시 모드 · 서비스 지도</title>
+  <meta name="description" content="AI 캐릭터와 나누는 제타의 채팅을 화면 전체를 쓰는 미연시로 바꿔 주는 크롬 익스텐션으로, 대화 기록을 읽는 것이 아니라 장면 안에 있다고 느끼게 만들었습니다.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="제타 미연시 모드 · 서비스 지도">
+  <meta property="og:description" content="AI 캐릭터와 나누는 제타의 채팅을 화면 전체를 쓰는 미연시로 바꿔 주는 크롬 익스텐션으로, 대화 기록을 읽는 것이 아니라 장면 안에 있다고 느끼게 만들었습니다.">
+  <meta property="og:url" content="https://sj97p.github.io/zeta-visual-novel-mode/">
+  <meta property="og:image" content="https://sj97p.github.io/zeta-visual-novel-mode/images/atlas-map.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://sj97p.github.io/zeta-visual-novel-mode/">
+  <script>try { const t = localStorage.getItem("atlas-theme"); if (t) document.documentElement.dataset.theme = t; } catch (error) { /* 기기 설정을 따른다 */ }</script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="atlas/atlas.css?v=5251f287">
+</head>
+<body>
+  <header class="top wrap">
+    <nav class="works" id="works" aria-label="세 작품"></nav>
+    <nav class="top-links" id="links" aria-label="바깥 링크"></nav>
+    <div class="top-tools"><button type="button" data-code="map">코드 구성</button><button type="button" id="theme" data-theme>어둡게</button></div>
+  </header>
+  <main>
+    <section class="head wrap" id="head"><div class="head-text"><h1>제타 미연시 모드</h1><p class="line">AI 캐릭터와 나누는 제타의 채팅을 화면 전체를 쓰는 미연시로 바꿔 주는 크롬 익스텐션으로, 대화 기록을 읽는 것이 아니라 장면 안에 있다고 느끼게 만들었습니다.</p><p class="head-fallback"><a href="https://github.com/SJ97p/zeta-visual-novel-mode">저장소에서 읽기</a></p></div></section>
+    <div class="map-head wrap" id="map-head"></div>
+    <section class="map wrap is-all" id="map" aria-label="서비스 지도"></section>
+    <div class="start wrap" id="start"></div>
+    <div class="bar" id="bar" hidden></div>
+    <section class="sheet wrap" id="sheet" role="region" aria-labelledby="sheet-title" hidden></section>
+    <section class="base wrap" id="base" aria-label="바탕"></section>
+    <ol class="cards wrap" id="cards"></ol>
+  </main>
+  <p class="sr" id="live" aria-live="polite"></p>
+  <dialog class="drawer" id="drawer"></dialog>
+  <script src="atlas/data.js?v=5251f287"></script>
+  <script src="atlas/nodes.js?v=5251f287"></script>
+  <script src="atlas/atlas-map.js?v=5251f287"></script>
+  <script src="atlas/atlas-source.js?v=5251f287"></script>
+  <script src="atlas/atlas.js?v=5251f287"></script>
+</body>
+</html>
